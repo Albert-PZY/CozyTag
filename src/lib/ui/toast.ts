@@ -55,3 +55,41 @@ export function toast(message: string, opts: ToastOptions = {}): void {
     timer = window.setTimeout(dismiss, 1600);
   });
 }
+
+let noticeHost: HTMLElement | null = null;
+
+function getNoticeHost(): HTMLElement {
+  if (!noticeHost || !noticeHost.isConnected) {
+    noticeHost =
+      document.getElementById('notice-host') ??
+      (() => {
+        const h = el('div', { class: 'notice-host', id: 'notice-host', 'aria-live': 'polite', 'aria-atomic': 'true' });
+        document.body.appendChild(h);
+        return h;
+      })();
+  }
+  return noticeHost;
+}
+
+export interface NoticeOptions {
+  kind?: 'ok' | 'error' | 'warn' | 'info';
+  duration?: number;
+}
+
+/** 顶部中央横幅：用于关键操作的即时反馈 */
+export function notice(message: string, opts: NoticeOptions = {}): void {
+  const kind = opts.kind ?? 'ok';
+  const node = el('div', { class: `notice notice--${kind}` }, [
+    el('span', { class: 'notice__icon', html: icon(KIND_ICON[kind] ?? 'info') }),
+    el('span', { class: 'notice__text', text: message }),
+  ]);
+  getNoticeHost().appendChild(node);
+  requestAnimationFrame(() => node.classList.add('is-in'));
+
+  const dismiss = () => {
+    if (!node.isConnected) return;
+    node.classList.remove('is-in');
+    setTimeout(() => node.remove(), 260);
+  };
+  window.setTimeout(dismiss, opts.duration ?? 2600);
+}

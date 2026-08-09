@@ -157,64 +157,63 @@
   --scrim: rgb(12 10 9 / 40%);
 }
 
-/* ── 暗色主题：拉开层次、强化边框，告别“黑不溜秋看不清” ─────────────── */
+/* ── 暗色主题：借鉴 Claude / v0 —— 温和中性底色、低对比边框、去掉刺眼的高光描边 ── */
 [data-theme='dark'] {
   color-scheme: dark;
 
-  /* 底色略沉，给 surface 留出可见的浮起层次；border 提亮让卡片轮廓清晰 */
-  --bg: #0f1012;
-  --bg-veil: rgb(15 16 18 / 82%);
+  /* 中性偏暖的深底，层次靠“亮度递进 + 极淡边框”拉开，而非高光描边，久看不累 */
+  --bg: #16161a;
+  --bg-veil: rgb(22 22 26 / 84%);
 
-  --surface: #1c1d22;
-  --surface-2: #25262c;
-  --surface-3: #2e2f36;
-  --surface-hover: #2a2b31;
-  --surface-translucent: rgb(28 29 34 / 82%);
+  --surface: #1d1d21;
+  --surface-2: #232328;
+  --surface-3: #2a2a30;
+  --surface-hover: #26262c;
+  --surface-translucent: rgb(29 29 33 / 80%);
 
-  --border: #32333c;
-  --border-2: #43444e;
-  --border-strong: #5c5d68;
+  /* 边框整体调低亮度：柔和分隔而不喧宾夺主 */
+  --border: #2b2b31;
+  --border-2: #34343b;
+  --border-strong: #43434b;
 
-  --text: #f4f4f5;
-  --text-2: #d6d6db;
-  --text-3: #a3a3ad;
-  --text-4: #8b8b95;
-  --text-inv: #0f1012;
+  /* 文本对比收敛：主文不再纯亮白，减少炫光；层级过渡更平滑 */
+  --text: #ececee;
+  --text-2: #c5c5ca;
+  --text-3: #94949c;
+  --text-4: #6c6c74;
+  --text-inv: #16161a;
 
-  /* 暗色下 accent 提亮 8%，派生色透明度略高以在深底上可见 */
-  --accent: color-mix(in srgb, var(--accent-base), #fff 6%);
-  --accent-hi: color-mix(in srgb, var(--accent-base), #fff 18%);
+  /* 暗色下 accent 轻微提亮，派生色克制，避免大面积发光造成“眼花” */
+  --accent: color-mix(in srgb, var(--accent-base), #fff 8%);
+  --accent-hi: color-mix(in srgb, var(--accent-base), #fff 20%);
   --accent-lo: color-mix(in srgb, var(--accent-base), #000 12%);
-  --accent-soft: color-mix(in srgb, var(--accent-base), transparent 89%);
-  --accent-soft-2: color-mix(in srgb, var(--accent-base), transparent 80%);
-  --accent-glow: color-mix(in srgb, var(--accent-base), transparent 72%);
-  --accent-ring: color-mix(in srgb, var(--accent-base), transparent 82%);
+  --accent-soft: color-mix(in srgb, var(--accent-base), transparent 90%);
+  --accent-soft-2: color-mix(in srgb, var(--accent-base), transparent 82%);
+  --accent-glow: color-mix(in srgb, var(--accent-base), transparent 80%);
+  --accent-ring: color-mix(in srgb, var(--accent-base), transparent 84%);
   --border-focus: var(--accent);
 
-  --danger: #f87171;
-  --danger-hi: #fca5a5;
-  --danger-soft: rgb(248 113 113 / 12%);
-  --warn: #fbbf24;
-  --warn-soft: rgb(251 191 36 / 12%);
-  --info: #60a5fa;
-  --info-soft: rgb(96 165 250 / 12%);
+  --danger: #f2777a;
+  --danger-hi: #f8a4a6;
+  --danger-soft: rgb(242 119 122 / 12%);
+  --warn: #e6b450;
+  --warn-soft: rgb(230 180 80 / 12%);
+  --info: #6aa6f0;
+  --info-soft: rgb(106 166 240 / 12%);
 
-  --mark-bg: #713f12;
-  --mark-fg: #fef08a;
+  --mark-bg: #5f4718;
+  --mark-fg: #f7e6a8;
 
-  --shadow-1:
-    0 1px 2px rgb(0 0 0 / 30%), 0 0 0 1px rgb(255 255 255 / 4%);
+  /* 阴影：纯深色柔化，去掉 rgb(255 255 255) 高光内描边，边缘更干净 */
+  --shadow-1: 0 1px 2px rgb(0 0 0 / 32%);
   --shadow-2:
-    0 1px 2px rgb(0 0 0 / 40%), 0 4px 12px rgb(0 0 0 / 40%),
-    0 0 0 1px rgb(255 255 255 / 5%);
+    0 2px 6px rgb(0 0 0 / 38%), 0 6px 16px rgb(0 0 0 / 30%);
   --shadow-3:
-    0 4px 12px rgb(0 0 0 / 50%), 0 16px 40px rgb(0 0 0 / 50%),
-    0 0 0 1px rgb(255 255 255 / 5%);
+    0 6px 16px rgb(0 0 0 / 42%), 0 18px 44px rgb(0 0 0 / 38%);
   --shadow-4:
-    0 12px 24px rgb(0 0 0 / 60%), 0 32px 64px rgb(0 0 0 / 60%),
-    0 0 0 1px rgb(255 255 255 / 6%);
+    0 14px 30px rgb(0 0 0 / 50%), 0 36px 72px rgb(0 0 0 / 46%);
   --shadow-glow:
-    0 12px 36px var(--accent-glow), 0 4px 12px rgb(0 0 0 / 40%);
+    0 10px 30px var(--accent-glow), 0 4px 12px rgb(0 0 0 / 34%);
 
-  --scrim: rgb(0 0 0 / 66%);
+  --scrim: rgb(0 0 0 / 62%);
 }

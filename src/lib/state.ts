@@ -43,8 +43,13 @@ export const DEFAULT_SETTINGS: Settings = {
   editMode: false,
 };
 
-export interface UndoEntry {
+export interface TrashItem {
+  /** 回收站条目唯一 id */
+  id: string;
+  /** 展示用标签，如「删除分类「工作」」 */
   label: string;
+  /** 删除时间（秒） */
+  deletedAt: number;
   bookmarks: Bookmark[];
   folders: Folder[];
 }
@@ -62,23 +67,27 @@ class Store {
   selection = new Set<string>();
   visible: string[] = [];
   busy: string | null = null;
-  undoStack: UndoEntry[] = [];
+  undoStack: string[] = [];
+  /** 回收站：软删除的书签/分类，用户可恢复或彻底删除 */
+  trash: TrashItem[] = [];
 
   /* --------------------------- 初始化 --------------------------- */
 
   async load(): Promise<void> {
-    const [folders, bookmarks, icons, settings, bg] = await Promise.all([
+    const [folders, bookmarks, icons, settings, bg, trash] = await Promise.all([
       db.getAll<Folder>(STORE.folders),
       db.getAll<Bookmark>(STORE.bookmarks),
       db.getAll<IconRecord>(STORE.icons),
       db.getMeta<Partial<Settings>>('settings', {}),
       db.getMeta<Partial<BackgroundConfig>>('background', {}),
+      db.getMeta<TrashItem[]>('trash', []),
     ]);
     this.folders = new Map(folders.map((f) => [f.id, f]));
     this.bookmarks = new Map(bookmarks.map((b) => [b.id, indexOf(b)]));
     this.iconData = new Map(icons.map((i) => [i.key, i.data]));
     this.settings = { ...DEFAULT_SETTINGS, ...settings };
     this.background = { ...DEFAULT_BACKGROUND, ...bg };
+    this.trash = Array.isArray(trash) ? trash : [];
     this.recompute();
   }
 
@@ -378,8 +387,10 @@ class Store {
       }
     }
     if (!removed.length) return;
-    this.pushUndo({ label, bookmarks: removed, folders: [] });
+    const entry = this.pushTrash({ label, bookmarks: removed, folders: [] });
+    this.undoStack.push(entry.id);
     await db.bulkWrite({ deleteBookmarks: removed.map((b) => b.id) });
+    await this.persistTrash();
     this.recompute();
     emit('data', 'view', 'selection');
   }
@@ -433,13 +444,16 @@ class Store {
     if (keepBookmarks) {
       const moved = affected.map((b) => ({ ...b, folderId: target.parentId, lastModified: nowSec() }));
       for (const b of moved) this.bookmarks.set(b.id, b);
-      this.pushUndo({ label: `删除分类「${target.name}」`, bookmarks: affected, folders: removedFolders });
+      const entry = this.pushTrash({ label: `删除分类「${target.name}」`, bookmarks: affected, folders: removedFolders });
+      this.undoStack.push(entry.id);
       await db.bulkWrite({ bookmarks: moved, deleteFolders: [...ids] });
     } else {
       for (const b of affected) this.bookmarks.delete(b.id);
-      this.pushUndo({ label: `删除分类「${target.name}」`, bookmarks: affected, folders: removedFolders });
+      const entry = this.pushTrash({ label: `删除分类「${target.name}」`, bookmarks: affected, folders: removedFolders });
+      this.undoStack.push(entry.id);
       await db.bulkWrite({ deleteBookmarks: affected.map((b) => b.id), deleteFolders: [...ids] });
     }
+    await this.persistTrash();
     if (this.scope.kind === 'folder' && ids.has(this.scope.value)) this.scope = { kind: 'smart', value: 'all' };
     this.recompute();
     emit('data', 'view');
@@ -468,28 +482,74 @@ class Store {
     this.iconData.clear();
     this.selection.clear();
     this.undoStack = [];
+    this.trash = [];
     this.scope = { kind: 'smart', value: 'all' };
     await db.wipeAll();
+    await db.setMeta('trash', this.trash);
     this.recompute();
     emit('data', 'view', 'selection');
   }
 
-  /* --------------------------- 撤销 --------------------------- */
+  /* --------------------------- 回收站 / 撤销 --------------------------- */
 
-  pushUndo(entry: UndoEntry): void {
-    this.undoStack.push(entry);
-    if (this.undoStack.length > 20) this.undoStack.shift();
+  private persistTrash(): Promise<void> {
+    return db.setMeta('trash', this.trash.map((t) => ({ ...t, bookmarks: t.bookmarks.map(stripCache) })));
   }
 
-  async undo(): Promise<string | null> {
-    const entry = this.undoStack.pop();
-    if (!entry) return null;
+  /** 软删除入站；保留最近 200 条，超出则丢弃最旧 */
+  pushTrash(data: { label: string; bookmarks: Bookmark[]; folders: Folder[] }): TrashItem {
+    const entry: TrashItem = {
+      id: uid(),
+      label: data.label,
+      deletedAt: nowSec(),
+      bookmarks: data.bookmarks,
+      folders: data.folders,
+    };
+    this.trash.unshift(entry);
+    if (this.trash.length > 200) this.trash.length = 200;
+    return entry;
+  }
+
+  /** 从回收站恢复一条：写回书签/分类，缺失的父级分类一并补回 */
+  async restoreTrash(id: string): Promise<string | null> {
+    const idx = this.trash.findIndex((t) => t.id === id);
+    if (idx === -1) return null;
+    const entry = this.trash[idx];
     for (const f of entry.folders) this.folders.set(f.id, f);
     for (const b of entry.bookmarks) this.bookmarks.set(b.id, indexOf(b));
+    this.trash.splice(idx, 1);
+    this.undoStack = this.undoStack.filter((x) => x !== id);
     await db.bulkWrite({ folders: entry.folders, bookmarks: entry.bookmarks });
+    await this.persistTrash();
     this.recompute();
     emit('data', 'view');
     return entry.label;
+  }
+
+  /** 彻底删除一条回收站记录（不可恢复） */
+  async purgeTrash(id: string): Promise<void> {
+    const idx = this.trash.findIndex((t) => t.id === id);
+    if (idx === -1) return;
+    this.trash.splice(idx, 1);
+    this.undoStack = this.undoStack.filter((x) => x !== id);
+    await this.persistTrash();
+    emit('data');
+  }
+
+  /** 清空回收站（彻底删除全部） */
+  async emptyTrash(): Promise<void> {
+    if (!this.trash.length) return;
+    this.trash = [];
+    this.undoStack = [];
+    await this.persistTrash();
+    emit('data');
+  }
+
+  /** 撤销最近一次删除：等价于恢复对应的回收站记录 */
+  async undo(): Promise<string | null> {
+    const id = this.undoStack.pop();
+    if (!id) return null;
+    return this.restoreTrash(id);
   }
 
   setBusy(text: string | null): void {
@@ -503,6 +563,14 @@ class Store {
 export function indexOf(b: Bookmark): Bookmark {
   b._s = `${b.title}\n${b.url}\n${b.tags.join(' ')}`.toLowerCase();
   return b;
+}
+
+/** 去掉内存态检索缓存字段，用于持久化回收站 */
+function stripCache(b: Bookmark): Bookmark {
+  if (b._s === undefined) return b;
+  const { _s, ...rest } = b;
+  void _s;
+  return rest as Bookmark;
 }
 
 export function tokenize(q: string): string[] {

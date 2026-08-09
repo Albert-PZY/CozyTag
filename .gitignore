@@ -16,6 +16,15 @@ shoot2.log
 bg.jpg
 bookmarks_*.html
 
+# stray screenshots / scratch images
+image.png
+image_*.png
+screenshot*.png
+*.tmp
+
+# commit convention doc（本地参考，不纳入版本库）
+COMMIT_CONVENTION.md
+
 # workbuddy memory
 .workbuddy/
 
