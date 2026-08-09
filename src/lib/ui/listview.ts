@@ -1,7 +1,7 @@
 /** 书签主视图：虚拟网格 + 选择 / 拖拽 / 右键菜单 / 键盘导航 */
 import { store, on, tokenize } from '../state';
 import type { Bookmark, ViewMode } from '../types';
-import { dataUrlToObjectUrl, el, escapeHtml, hueOf, relativeDate } from '../util';
+import { dataUrlToObjectUrl, el, escapeHtml, hueOf, openUrl, relativeDate } from '../util';
 import { VirtualGrid, type VirtualMetrics } from '../virtual';
 import { icon } from './icons';
 import { openMenu } from './menu';
@@ -352,8 +352,7 @@ export class ListView {
   private open(id: string): void {
     const b = store.getBookmark(id);
     if (!b) return;
-    if (store.settings.openInNewTab) window.open(b.url, '_blank', 'noopener,noreferrer');
-    else location.href = b.url;
+    openUrl(b.url, store.settings.openInNewTab);
   }
 
   private async runAction(act: string, id: string): Promise<void> {
@@ -397,10 +396,13 @@ export class ListView {
     if (!b) return;
     const ids = store.selection.size && store.selection.has(id) ? [...store.selection] : [id];
     const many = ids.length > 1;
+    // 打开/复制两项两种作用域通用（getBookmark 在非回收站作用域回退到 bookmarks）
+    const openItem = { label: many ? `打开 ${ids.length} 个标签页` : '打开', icon: 'external' as const, onClick: () => ids.slice(0, 20).forEach((i) => this.open(i)) };
+    const copyItem = { label: '复制链接', icon: 'copy' as const, onClick: () => void navigator.clipboard.writeText(ids.map((i) => store.getBookmark(i)?.url ?? '').join('\n')).then(() => toast('链接已复制')) };
     if (this.isTrash) {
       openMenu(x, y, [
-        { label: many ? `打开 ${ids.length} 个标签页` : '打开', icon: 'external', onClick: () => ids.slice(0, 20).forEach((i) => this.open(i)) },
-        { label: '复制链接', icon: 'copy', onClick: () => void navigator.clipboard.writeText(ids.map((i) => store.getBookmark(i)?.url ?? '').join('\n')).then(() => toast('链接已复制')) },
+        openItem,
+        copyItem,
         'sep',
         {
           label: many ? `恢复 ${ids.length} 条` : '恢复',
@@ -432,8 +434,8 @@ export class ListView {
       return;
     }
     openMenu(x, y, [
-      { label: many ? `打开 ${ids.length} 个标签页` : '打开', icon: 'external', onClick: () => ids.slice(0, 20).forEach((i) => this.open(i)) },
-      { label: '复制链接', icon: 'copy', onClick: () => void navigator.clipboard.writeText(ids.map((i) => store.bookmarks.get(i)?.url ?? '').join('\n')).then(() => toast('链接已复制')) },
+      openItem,
+      copyItem,
       'sep',
       {
         label: '移动到…',

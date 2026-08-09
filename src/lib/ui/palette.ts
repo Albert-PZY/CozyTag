@@ -1,7 +1,7 @@
 /** 命令面板：Ctrl/⌘ + K —— 命令、分类跳转与书签直达三合一 */
 import { score, store, tokenize } from '../state';
 import type { Bookmark } from '../types';
-import { el } from '../util';
+import { el, openUrl } from '../util';
 import { editBookmark, openSettings } from './dialogs';
 import { icon, type IconName } from './icons';
 import { isModalOpen, openModal } from './modal';
@@ -94,8 +94,7 @@ export function openPalette(): void {
       hint: b.host,
       run: () => {
         m.close();
-        if (store.settings.openInNewTab) window.open(b.url, '_blank', 'noopener,noreferrer');
-        else location.href = b.url;
+        openUrl(b.url, store.settings.openInNewTab);
       },
     }));
   };

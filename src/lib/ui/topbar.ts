@@ -1,7 +1,7 @@
 /** 顶栏：搜索 / 视图 / 排序 / 导入导出 / 主题 / 设置 */
 import { on, store } from '../state';
 import type { SortKey, ThemeMode, ViewMode } from '../types';
-import { $, $$, debounce } from '../util';
+import { $, $$, debounce, isMobile } from '../util';
 import { openSettings } from './dialogs';
 import { icon, type IconName } from './icons';
 import { openMenu, type MenuEntry } from './menu';
@@ -67,7 +67,7 @@ export class Topbar {
   private run(act: string, source: HTMLElement): void {
     switch (act) {
       case 'sidebar':
-        if (window.matchMedia('(max-width: 860px)').matches) {
+        if (isMobile()) {
           document.querySelector('.app')?.classList.toggle('is-drawer-open');
         } else {
           void store.patchSettings({ sidebarCollapsed: !store.settings.sidebarCollapsed });

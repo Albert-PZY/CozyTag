@@ -93,6 +93,36 @@ export function rafThrottle<F extends (...a: never[]) => void>(fn: F) {
   };
 }
 
+/** 给滚动容器绑定 rAF 节流的 scroll 监听，update 无参 */
+export function onScrollRAF(target: HTMLElement, update: () => void): void {
+  target.addEventListener('scroll', rafThrottle(update), { passive: true });
+}
+
+/** 用户是否偏好减少动效 */
+export function prefersReducedMotion(): boolean {
+  return window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+}
+
+/** 是否窄屏（移动端断点） */
+export function isMobile(): boolean {
+  return window.matchMedia('(max-width: 860px)').matches;
+}
+
+/** 打开书签链接：新标签页带安全 rel，否则当前页跳转 */
+export function openUrl(url: string, newTab: boolean): void {
+  if (newTab) window.open(url, '_blank', 'noopener,noreferrer');
+  else window.location.href = url;
+}
+
+/** localStorage 安全写入：隐私模式不可用时静默忽略 */
+export function safeLocalSet(key: string, value: string): void {
+  try {
+    localStorage.setItem(key, value);
+  } catch {
+    /* 忽略 */
+  }
+}
+
 /** 统一日期格式为 YYYY-MM-DD（连字符），避免各地区 locale 的斜杠差异 */
 export function formatDate(sec: number): string {
   if (!sec) return '—';

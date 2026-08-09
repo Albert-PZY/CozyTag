@@ -151,7 +151,7 @@ export async function bulkWrite(payload: {
 }
 
 /** 去掉内存态检索缓存字段后再持久化 */
-function stripRuntime(b: Bookmark): Bookmark {
+export function stripRuntime(b: Bookmark): Bookmark {
   if (b._s === undefined) return b;
   const { _s, ...rest } = b;
   void _s;
