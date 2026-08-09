@@ -6,7 +6,7 @@ import { VirtualGrid, type VirtualMetrics } from '../virtual';
 import { icon } from './icons';
 import { openMenu } from './menu';
 import { editBookmark, pickFolder } from './dialogs';
-import { toast } from './toast';
+import { toast, notice } from './toast';
 
 const METRICS: Record<ViewMode, VirtualMetrics> = {
   grid: { minWidth: 248, height: 124, gapX: 12, gapY: 12 },
@@ -336,6 +336,7 @@ export class ListView {
         break;
       case 'del':
         await store.deleteBookmarks([id]);
+        notice('已移入回收站', { kind: 'ok' });
         toast('已删除 1 条书签', { action: { label: '撤销', onClick: () => void store.undo() } });
         break;
     }
@@ -370,6 +371,7 @@ export class ListView {
         danger: true,
         onClick: async () => {
           await store.deleteBookmarks(ids);
+          notice(`已将 ${ids.length} 条书签移入回收站`, { kind: 'ok' });
           toast(`已删除 ${ids.length} 条书签`, { action: { label: '撤销', onClick: () => void store.undo() } });
         },
       },

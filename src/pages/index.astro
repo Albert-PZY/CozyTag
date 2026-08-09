@@ -106,6 +106,7 @@ const repoUrl = 'https://github.com/Albert-PZY/CozyTag';
         <div class="sidebar__scrim"></div>
 
         <main class="content">
+          <div class="scrollprog" id="scrollprog" aria-hidden="true"><span class="scrollprog__bar"></span></div>
           <div class="crumbbar">
             <div class="crumbs" id="crumbs"></div>
             <button class="btn btn--sm btn--outline" type="button" id="btn-edit" data-act="edit-mode" title="编辑模式">
@@ -127,6 +128,7 @@ const repoUrl = 'https://github.com/Albert-PZY/CozyTag';
           <button class="backtop" id="backtop" type="button" title="回到顶部" aria-label="回到顶部" set:html={icons.arrowUp} />
 
           <div class="selbar" id="selbar"></div>
+          <div class="notice-host" id="notice-host" aria-live="polite" aria-atomic="true"></div>
         </main>
       </div>
     </div>

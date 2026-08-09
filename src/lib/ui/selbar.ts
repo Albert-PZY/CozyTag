@@ -3,7 +3,7 @@ import { on, store } from '../state';
 import { el } from '../util';
 import { pickFolder } from './dialogs';
 import { icon, type IconName } from './icons';
-import { toast } from './toast';
+import { toast, notice } from './toast';
 
 export class SelBar {
   private readonly count: HTMLElement;
@@ -46,6 +46,7 @@ export class SelBar {
         async () => {
           const ids = [...store.selection];
           await store.deleteBookmarks(ids);
+          notice(`已将 ${ids.length} 条书签移入回收站`, { kind: 'ok' });
           toast(`已删除 ${ids.length} 条书签`, { action: { label: '撤销', onClick: () => void store.undo() } });
         },
         true,

@@ -12,7 +12,7 @@ import { openPalette } from './ui/palette';
 import { SelBar } from './ui/selbar';
 import { Sidebar } from './ui/sidebar';
 import { applyAccent, applyFont, applyTheme, watchSystemTheme } from './ui/theme';
-import { toast } from './ui/toast';
+import { toast, notice } from './ui/toast';
 import { Topbar } from './ui/topbar';
 
 async function boot(): Promise<void> {
@@ -46,6 +46,7 @@ async function boot(): Promise<void> {
   bindSidebarResizer();
   bindTopbarAutohide();
   bindBackTop();
+  bindScrollProgress();
 
   /* 监听背景变化 */
   on('background', () => applyBackground(store.background));
@@ -170,6 +171,7 @@ function bindShortcuts(list: ListView, topbar: Topbar): void {
       e.preventDefault();
       const ids = [...store.selection];
       void store.deleteBookmarks(ids).then(() => {
+        notice(`已将 ${ids.length} 条书签移入回收站`, { kind: 'ok' });
         toast(`已删除 ${ids.length} 条书签`, { action: { label: '撤销', onClick: () => void store.undo() } });
       });
       return;
@@ -345,6 +347,34 @@ function bindTopbarAutohide(): void {
  * 回到顶部按钮：滚动超过阈值时于左下角浮现，点击平滑回顶。
  * 复用主滚动容器的 scroll 事件，用 rAF 节流，仅在跨越阈值时切换 class，避免每帧写 DOM。
  */
+/** 顶部滚动进度条：随主滚动区域更新宽度百分比 */
+function bindScrollProgress(): void {
+  const scroller = document.getElementById('scroller');
+  const bar = document.querySelector('.scrollprog__bar') as HTMLElement | null;
+  if (!scroller || !bar) return;
+
+  let ticking = false;
+
+  const update = () => {
+    ticking = false;
+    const sh = scroller.scrollHeight - scroller.clientHeight;
+    const pct = sh > 0 ? (scroller.scrollTop / sh) * 100 : 0;
+    bar.style.width = `${Math.min(100, Math.max(0, pct))}%`;
+  };
+
+  scroller.addEventListener(
+    'scroll',
+    () => {
+      if (!ticking) {
+        ticking = true;
+        requestAnimationFrame(update);
+      }
+    },
+    { passive: true },
+  );
+}
+
+/** 回到顶部按钮：滚动超阈值后左下角浮现，点击平滑返顶 */
 function bindBackTop(): void {
   const scroller = document.getElementById('scroller');
   const btn = document.getElementById('backtop');

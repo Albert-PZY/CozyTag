@@ -6,7 +6,8 @@ import { icon, type IconName } from './icons';
 import { openMenu } from './menu';
 import { confirmDialog } from './modal';
 import { promptFolder } from './dialogs';
-import { toast } from './toast';
+import { toast, notice } from './toast';
+import { openTrashDialog } from './trash';
 
 const SMART: Array<{ id: string; label: string; icon: IconName }> = [
   { id: 'all', label: '全部书签', icon: 'bookmark' },
@@ -137,6 +138,23 @@ export class Sidebar {
       }
       frag.appendChild(g3);
     }
+
+    /* ---- 回收站 ---- */
+    const g4 = el('div', { class: 'navgroup' });
+    const trashBtn = el('button', { class: 'nav-item nav-item--trash', type: 'button', title: '回收站' });
+    trashBtn.style.paddingLeft = '8px';
+    trashBtn.appendChild(el('span', { class: 'nav-item__caret is-leaf', html: icon('chevronRight') }));
+    trashBtn.appendChild(el('span', { class: 'nav-item__icon', html: icon('trash') }));
+    trashBtn.appendChild(el('span', { class: 'nav-item__label', text: '回收站' }));
+    trashBtn.appendChild(el('span', { class: 'nav-item__count', text: store.trash.length ? String(store.trash.length) : '' }));
+    trashBtn.addEventListener('click', () => {
+      openTrashDialog();
+      if (window.matchMedia('(max-width: 860px)').matches) {
+        document.querySelector('.app')?.classList.remove('is-drawer-open');
+      }
+    });
+    g4.appendChild(trashBtn);
+    frag.appendChild(g4);
 
     this.root.replaceChildren(frag);
     this.markActive();
@@ -287,6 +305,7 @@ export class Sidebar {
           });
           if (ok) {
             await store.deleteFolder(folder.id, true);
+            notice('分类已移入回收站，书签已保留', { kind: 'ok' });
             toast('分类已删除，书签已保留', { action: { label: '撤销', onClick: () => void store.undo() } });
           }
         },
@@ -305,6 +324,7 @@ export class Sidebar {
           });
           if (ok) {
             await store.deleteFolder(folder.id, false);
+            notice('分类及书签已移入回收站', { kind: 'warn' });
             toast('已删除', { action: { label: '撤销', onClick: () => void store.undo() } });
           }
         },
