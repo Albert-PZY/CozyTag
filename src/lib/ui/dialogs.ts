@@ -447,6 +447,17 @@ export async function openSettings(): Promise<void> {
   const pageOpacityWrap = el('div', { style: 'flex:1;min-width:160px;display:flex;flex-direction:column;gap:6px' });
   pageOpacityWrap.append(pageOpacityLabel, pageOpacityRange);
 
+  /* 视频音量：仅当背景为视频时显示 */
+  const volumeLabel = el('div', { class: 'field__hint', text: `视频音量 ${store.background.volume}%` });
+  const volumeRange = el('input', { class: 'range', type: 'range', min: '0', max: '100', value: String(store.background.volume) });
+  volumeRange.addEventListener('input', () => {
+    const v = Number(volumeRange.value);
+    volumeLabel.textContent = `视频音量 ${v}%`;
+    void store.setBackground({ volume: v });
+  });
+  const volumeWrap = el('div', { style: 'flex:1;min-width:160px;display:flex;flex-direction:column;gap:6px' });
+  volumeWrap.append(volumeLabel, volumeRange);
+
   const enToggle = toggle('启用背景', '', store.background.enabled, (v) => { void store.setBackground({ enabled: v }); });
 
   const fileInput = el('input', { type: 'file', accept: 'image/*,video/*' });
@@ -457,8 +468,8 @@ export async function openSettings(): Promise<void> {
   fileInput.addEventListener('change', () => {
     const f = fileInput.files?.[0];
     if (!f) return;
-    if (f.size > 10 * 1024 * 1024) {
-      toast('文件不能超过 10MB', { kind: 'warn' });
+    if (f.size > 100 * 1024 * 1024) {
+      toast('文件不能超过 100MB', { kind: 'warn' });
       return;
     }
     if (!/^image\/|^video\//.test(f.type)) {
@@ -503,11 +514,11 @@ export async function openSettings(): Promise<void> {
   bgPreview.addEventListener('pointercancel', () => { dragging = false; });
 
   const bgControls = el('div', { style: 'display:flex;gap:12px;align-items:flex-start;flex-wrap:wrap;margin-top:10px' });
-  bgControls.append(bgOpacityWrap, pageOpacityWrap);
+  bgControls.append(bgOpacityWrap, pageOpacityWrap, volumeWrap);
   const bgActions = el('div', { style: 'display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-top:8px' });
   bgActions.append(enToggle, uploadBtn, clearBtn);
   bgField.append(bgPreview, bgControls, bgActions, fileInput);
-  bgField.appendChild(el('p', { class: 'field__hint', text: '图片 / GIF / 视频 ≤10MB，拖动预览可调位置' }));
+  bgField.appendChild(el('p', { class: 'field__hint', text: '图片 / GIF / 视频 ≤100MB，拖动预览可调位置' }));
   m.body.appendChild(bgField);
 
   // 背景预览重绘
@@ -521,6 +532,9 @@ export async function openSettings(): Promise<void> {
     bgOpacityLabel.textContent = `背景不透明度 ${bg.opacity}%`;
     pageOpacityRange.value = String(bg.pageOpacity);
     pageOpacityLabel.textContent = `页面不透明度 ${bg.pageOpacity}%`;
+    volumeRange.value = String(bg.volume);
+    volumeLabel.textContent = `视频音量 ${bg.volume}%`;
+    volumeWrap.style.display = bg.mime.startsWith('video/') ? '' : 'none';
   };
   paintBg();
 

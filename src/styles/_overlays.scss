@@ -37,7 +37,7 @@
   flex-direction: column;
   width: min(100%, var(--modal-w, 540px));
   max-height: min(86vh, 800px);
-  background: color-mix(in srgb, var(--surface), transparent calc((1 - var(--page-opacity)) * 100%));
+  background: color-mix(in srgb, var(--surface), transparent calc((1 - var(--modal-opacity)) * 100%));
   backdrop-filter: saturate(1.6) blur(20px);
   -webkit-backdrop-filter: saturate(1.6) blur(20px);
   border: 1px solid var(--border);
