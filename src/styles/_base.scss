@@ -1,0 +1,277 @@
+/* ── 基础层：重置 / 排版 / 全局滚动条 / 无障碍 / 背景层 ────────────────── */
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+* {
+  margin: 0;
+  padding: 0;
+}
+
+html,
+body {
+  height: 100%;
+}
+
+html {
+  -webkit-text-size-adjust: 100%;
+  text-size-adjust: 100%;
+}
+
+body {
+  font-family: var(--font-sans);
+  font-size: 14px;
+  line-height: 1.55;
+  font-weight: 450;
+  letter-spacing: -0.005em;
+  color: var(--text);
+  background: var(--bg);
+  /* 用浏览器默认字体渲染（子像素抗锯齿），比 antialiased 更锐利，避免发虚发糊 */
+  text-rendering: optimizeLegibility;
+  font-feature-settings: 'tnum' 0, 'ss01' 0;
+  overflow: hidden;
+  /* 主题切换交给 View Transition 做 crossfade，这里只保留极短的色彩过渡做兜底 */
+  transition:
+    background-color var(--dur-2) var(--ease),
+    color var(--dur-2) var(--ease);
+}
+
+/* 主题/色调切换：短暂给表面层加颜色过渡，切换结束即移除，避免常驻 transition 拖累交互。
+   只过渡颜色相关属性（GPU/合成友好），不触发 layout，杜绝卡顿。 */
+html[data-theming] .topbar,
+html[data-theming] .sidebar,
+html[data-theming] .item,
+html[data-theming] .nav-item,
+html[data-theming] .btn,
+html[data-theming] .content,
+html[data-theming] .crumbbar,
+html[data-theming] .chip,
+html[data-theming] .modal,
+html[data-theming] body {
+  transition:
+    background-color 0.28s var(--ease),
+    color 0.28s var(--ease),
+    border-color 0.28s var(--ease) !important;
+}
+
+/* 滚动中：临时关闭顶栏/侧栏的 backdrop-filter，提升滚动帧率
+   backdrop-filter 每帧重算 blur 是滚动卡顿的元凶之一（卡片已无毛玻璃，此处仅针对固定表面层） */
+.app.is-scrolling .topbar,
+.app.is-scrolling .sidebar {
+  backdrop-filter: none !important;
+  -webkit-backdrop-filter: none !important;
+}
+
+/* 顶部环境光晕：随主题色调变化的彩色微光 */
+body::before {
+  content: '';
+  position: fixed;
+  inset: -20% -10% auto;
+  height: 60vh;
+  pointer-events: none;
+  background:
+    radial-gradient(50% 60% at 15% 0%, hsl(var(--bg-tint) / 7%) 0%, transparent 60%),
+    radial-gradient(50% 60% at 85% 0%, hsl(var(--bg-tint) / 5%) 0%, transparent 60%);
+  filter: blur(40px);
+  z-index: 0;
+}
+
+/* ── 自定义背景层：用户上传图 / GIF / ≤10MB 视频，统一自适应覆盖 ── */
+.bg-layer {
+  position: fixed;
+  inset: 0;
+  z-index: var(--z-bg);
+  pointer-events: none;
+  background-repeat: no-repeat;
+  background-size: cover;
+  background-position: 50% 50%;
+  opacity: var(--bg-opacity, 0);
+  transition: opacity var(--dur-3) var(--ease);
+}
+
+.bg-layer video,
+.bg-layer img {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  pointer-events: none;
+}
+
+/* 背景层上方加一层柔和遮罩，保证文字可读 */
+body::after {
+  content: '';
+  position: fixed;
+  inset: 0;
+  z-index: 0;
+  pointer-events: none;
+  background: linear-gradient(180deg, rgb(0 0 0 / 0%) 0%, var(--bg-veil) 100%);
+  opacity: 0;
+  transition: opacity var(--dur-3) var(--ease);
+}
+
+body.has-bg::after {
+  opacity: 0.55;
+}
+
+img,
+svg {
+  display: block;
+  max-width: 100%;
+}
+
+button,
+input,
+select,
+textarea {
+  font: inherit;
+  color: inherit;
+  background: none;
+  border: none;
+  letter-spacing: inherit;
+}
+
+button {
+  cursor: pointer;
+}
+
+a {
+  color: inherit;
+  text-decoration: none;
+}
+
+ul,
+ol {
+  list-style: none;
+}
+
+h1,
+h2,
+h3,
+h4 {
+  font-weight: 600;
+  line-height: 1.25;
+  letter-spacing: -0.018em;
+}
+
+mark {
+  padding: 0 2px;
+  color: var(--mark-fg);
+  background: var(--mark-bg);
+  border-radius: 4px;
+}
+
+:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+  border-radius: var(--r-xs);
+}
+
+::selection {
+  background: var(--accent-soft-2);
+}
+
+/* ── 全局自定义滚动条：常驻可见、精致圆角，hover 加深 ── */
+* {
+  scrollbar-width: thin;
+  scrollbar-color: var(--border-2) transparent;
+}
+
+*::-webkit-scrollbar {
+  width: 10px;
+  height: 10px;
+}
+
+*::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+*::-webkit-scrollbar-thumb {
+  background: var(--border-2);
+  background-clip: content-box;
+  border: 3px solid transparent;
+  border-radius: var(--r-full);
+  transition: background-color var(--dur-1) var(--ease);
+}
+
+*::-webkit-scrollbar-thumb:hover {
+  background: var(--text-4);
+  background-clip: content-box;
+}
+
+*::-webkit-scrollbar-corner {
+  background: transparent;
+}
+
+.sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+.truncate {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}
+
+/* 首屏骨架：避免数据加载期间白闪 */
+.boot {
+  position: fixed;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  background: var(--bg);
+  z-index: 200;
+  transition:
+    opacity var(--dur-3) var(--ease),
+    visibility var(--dur-3);
+}
+
+.boot[hidden] {
+  opacity: 0;
+  visibility: hidden;
+  pointer-events: none;
+}
+
+.boot__mark {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  color: var(--text-3);
+  font-size: 13px;
+  letter-spacing: -0.005em;
+}
+
+.spinner {
+  width: 16px;
+  height: 16px;
+  border: 2px solid var(--border);
+  border-top-color: var(--accent);
+  border-radius: 50%;
+  animation: spin 0.7s linear infinite;
+}
+
+@keyframes spin {
+  to {
+    transform: rotate(360deg);
+  }
+}

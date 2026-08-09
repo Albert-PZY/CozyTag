@@ -1,0 +1,36 @@
+<svg viewBox="0 0 1200 280" width="100%" xmlns="http://www.w3.org/2000/svg" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', 'PingFang SC', sans-serif">
+  <title>How CozyTag works</title>
+  <desc>Import your bookmarks, everything stays local, build one HTML file to take anywhere</desc>
+  <rect x="0" y="0" width="1200" height="280" rx="20" fill="#0f1114"/>
+  <rect x="0.5" y="0.5" width="1199" height="279" rx="19.5" fill="none" stroke="#2a2d34"/>
+
+  <text x="48" y="56" fill="#f4f4f5" font-size="28" font-weight="650">Your bookmarks go in, and never leave your machine</text>
+
+  <g transform="translate(48,96)">
+    <rect width="332" height="140" rx="14" fill="#16181d" stroke="#2f333b"/>
+    <text x="26" y="44" fill="#14b8a6" font-size="21" font-weight="650">1 — Import</text>
+    <text x="26" y="80" fill="#c7ccd4" font-size="19">Drop in the .html file your</text>
+    <text x="26" y="106" fill="#c7ccd4" font-size="19">browser already exports.</text>
+  </g>
+  <g transform="translate(434,96)">
+    <rect width="332" height="140" rx="14" fill="#16181d" stroke="#2f333b"/>
+    <text x="26" y="44" fill="#14b8a6" font-size="21" font-weight="650">2 — Stays local</text>
+    <text x="26" y="80" fill="#c7ccd4" font-size="19">Saved to your browser's</text>
+    <text x="26" y="106" fill="#c7ccd4" font-size="19">IndexedDB. No server.</text>
+  </g>
+  <g transform="translate(820,96)">
+    <rect width="332" height="140" rx="14" fill="#16181d" stroke="#0d9488"/>
+    <text x="26" y="44" fill="#14b8a6" font-size="21" font-weight="650">3 — Take it anywhere</text>
+    <text x="26" y="80" fill="#c7ccd4" font-size="19">Build one HTML file that</text>
+    <text x="26" y="106" fill="#c7ccd4" font-size="19">opens with a double-click.</text>
+  </g>
+
+  <g stroke="#3a3d45" stroke-width="2.5" fill="none">
+    <path d="M392 166 L422 166"/>
+    <path d="M778 166 L808 166"/>
+  </g>
+  <g fill="#3a3d45">
+    <path d="M422 160 l10 6 l-10 6 Z"/>
+    <path d="M808 160 l10 6 l-10 6 Z"/>
+  </g>
+</svg>

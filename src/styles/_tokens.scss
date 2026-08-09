@@ -1,0 +1,215 @@
+/* ── 设计令牌：中性底 + 可切换主题色调（color-mix 派生） ─────────────────── */
+
+:root {
+  /* 字体：系统优先，回退 Inter，中文优先苹方/微软雅黑 */
+  --font-sans:
+    -apple-system, BlinkMacSystemFont, 'Inter', 'Segoe UI', 'PingFang SC',
+    'Hiragino Sans GB', 'Microsoft YaHei UI', 'Microsoft YaHei', system-ui,
+    sans-serif;
+  --font-mono:
+    ui-monospace, SFMono-Regular, 'SF Mono', 'Cascadia Mono', Consolas,
+    monospace;
+
+  /* 可切换字体：用户选中后由 app.ts 动态加载对应 CDN 样式表，CSS 注入字体族名 */
+  /* hei: 黑体(优先 PingFang/微软雅黑)，系统自带，无需外部加载 */
+  --font-hei:
+    'PingFang SC', 'Hiragino Sans GB', 'Microsoft YaHei UI', 'Microsoft YaHei',
+    -apple-system, BlinkMacSystemFont, system-ui, sans-serif;
+  /* song: 宋体(优先 Noto Serif SC，jsDelivr CDN 加速) */
+  --font-song: 'Noto Serif SC', 'Songti SC', 'SimSun', serif;
+  /* kai: 楷体(优先 LXGW WenKai Screen，jsDelivr CDN 加速) */
+  --font-kai: 'LXGW WenKai Screen', 'Kaiti SC', 'STKaiti', serif;
+  /* yuan: 圆体(优先 PingFang/苹方) */
+  --font-yuan:
+    'PingFang SC', 'Hiragino Maru Gothic ProN', 'Microsoft YaHei UI',
+    -apple-system, system-ui, sans-serif;
+
+  /* 圆角 */
+  --r-xs: 6px;
+  --r-sm: 10px;
+  --r-md: 14px;
+  --r-lg: 18px;
+  --r-xl: 24px;
+  --r-2xl: 28px;
+  --r-full: 9999px;
+
+  /* 尺度 */
+  --topbar-h: 60px;
+  --sidebar-w: 232px;
+  --sidebar-min: 200px;
+  --sidebar-max: 380px;
+
+  /* 页面内容层不透明度：背景启用时由 app.ts 设为 <1，让背景透出 */
+  --page-opacity: 1;
+
+  /* 动效曲线：分快速交互 / 标准 / 慢速大动画三档，全部 GPU 友好 */
+  --ease: cubic-bezier(0.22, 0.68, 0.32, 1);
+  --ease-out: cubic-bezier(0.16, 1, 0.3, 1);
+  --ease-spring: cubic-bezier(0.34, 1.56, 0.64, 1);
+  --dur-1: 0.12s;
+  --dur-2: 0.22s;
+  --dur-3: 0.34s;
+
+  /* 层级 */
+  --z-sticky: 20;
+  --z-selbar: 40;
+  --z-menu: 60;
+  --z-modal: 80;
+  --z-toast: 100;
+  --z-bg: -1;
+
+  /* ── 主题色调：8 色调色板，仅定义基色，亮/暗用 color-mix 派生 ── */
+  --accent-teal: #0d9488;
+  --accent-violet: #7c3aed;
+  --accent-blue: #2563eb;
+  --accent-rose: #e11d68;
+  --accent-amber: #d97706;
+  --accent-emerald: #059669;
+  --accent-orange: #ea580c;
+  --accent-slate: #475569;
+
+  /* 默认玉青（运行时由 [data-accent] 覆盖 --accent-base） */
+  --accent-base: var(--accent-teal);
+  /* body::before 顶部光晕的 HSL 三元组（H S L），随色调变化 */
+  --bg-tint: 173 65% 41%;
+}
+
+/* 字体风格切换：覆盖 --font-sans，body 已引用该变量，全站生效 */
+:root[data-font='hei']  { --font-sans: var(--font-hei); }
+:root[data-font='song'] { --font-sans: var(--font-song); }
+:root[data-font='kai']  { --font-sans: var(--font-kai); }
+:root[data-font='yuan'] { --font-sans: var(--font-yuan); }
+
+/* 各色调的 HSL 光晕值 */
+:root[data-accent='violet'] { --accent-base: var(--accent-violet); --bg-tint: 265 70% 52%; }
+:root[data-accent='blue']   { --accent-base: var(--accent-blue);   --bg-tint: 221 83% 53%; }
+:root[data-accent='rose']   { --accent-base: var(--accent-rose);   --bg-tint: 343 80% 50%; }
+:root[data-accent='amber']  { --accent-base: var(--accent-amber);  --bg-tint: 33 92% 44%; }
+:root[data-accent='emerald']{ --accent-base: var(--accent-emerald);--bg-tint: 158 64% 41%; }
+:root[data-accent='orange'] { --accent-base: var(--accent-orange);  --bg-tint: 25 95% 48%; }
+:root[data-accent='slate']  { --accent-base: var(--accent-slate);  --bg-tint: 215 25% 38%; }
+
+/* ── 亮色主题：纯净中性灰 ─────────────────────────────────────────── */
+:root,
+[data-theme='light'] {
+  color-scheme: light;
+
+  --bg: #fafaf9;
+  --bg-veil: rgb(250 250 249 / 78%);
+
+  --surface: #ffffff;
+  --surface-2: #f5f5f4;
+  --surface-3: #ebebe9;
+  --surface-hover: #f0efed;
+  --surface-translucent: rgb(255 255 255 / 72%);
+
+  --border: #ebebe9;
+  --border-2: #d6d3d1;
+  --border-strong: #a8a29e;
+
+  --text: #0c0a09;
+  --text-2: #44403c;
+  --text-3: #78716c;
+  --text-4: #a8a29e;
+  --text-inv: #ffffff;
+
+  /* 由 --accent-base 派生：主色 / 加深 / 提亮 / 各透明度软色 / 光晕 / 聚焦环 */
+  --accent: var(--accent-base);
+  --accent-hi: color-mix(in srgb, var(--accent-base), #000 10%);
+  --accent-lo: color-mix(in srgb, var(--accent-base), #fff 35%);
+  --accent-soft: color-mix(in srgb, var(--accent-base), transparent 91%);
+  --accent-soft-2: color-mix(in srgb, var(--accent-base), transparent 84%);
+  --accent-glow: color-mix(in srgb, var(--accent-base), transparent 76%);
+  --accent-ring: color-mix(in srgb, var(--accent-base), transparent 86%);
+  --border-focus: var(--accent);
+
+  --danger: #dc2626;
+  --danger-hi: #b91c1c;
+  --danger-soft: rgb(220 38 38 / 9%);
+  --warn: #d97706;
+  --warn-soft: rgb(217 119 6 / 10%);
+  --info: #2563eb;
+  --info-soft: rgb(37 99 235 / 9%);
+
+  --mark-bg: #fef08a;
+  --mark-fg: #422006;
+
+  /* 多层柔和阴影 */
+  --shadow-1:
+    0 1px 2px rgb(0 0 0 / 3%), 0 0 0 1px rgb(0 0 0 / 2%);
+  --shadow-2:
+    0 1px 2px rgb(0 0 0 / 4%), 0 2px 8px rgb(0 0 0 / 4%),
+    0 0 0 1px rgb(0 0 0 / 2%);
+  --shadow-3:
+    0 4px 8px rgb(0 0 0 / 5%), 0 12px 32px rgb(0 0 0 / 8%),
+    0 0 0 1px rgb(0 0 0 / 2%);
+  --shadow-4:
+    0 8px 16px rgb(0 0 0 / 8%), 0 24px 56px rgb(0 0 0 / 14%),
+    0 0 0 1px rgb(0 0 0 / 3%);
+  --shadow-glow:
+    0 8px 28px var(--accent-glow), 0 2px 8px rgb(0 0 0 / 4%);
+
+  --scrim: rgb(12 10 9 / 40%);
+}
+
+/* ── 暗色主题：拉开层次、强化边框，告别“黑不溜秋看不清” ─────────────── */
+[data-theme='dark'] {
+  color-scheme: dark;
+
+  /* 底色略沉，给 surface 留出可见的浮起层次；border 提亮让卡片轮廓清晰 */
+  --bg: #0f1012;
+  --bg-veil: rgb(15 16 18 / 82%);
+
+  --surface: #1c1d22;
+  --surface-2: #25262c;
+  --surface-3: #2e2f36;
+  --surface-hover: #2a2b31;
+  --surface-translucent: rgb(28 29 34 / 82%);
+
+  --border: #32333c;
+  --border-2: #43444e;
+  --border-strong: #5c5d68;
+
+  --text: #f4f4f5;
+  --text-2: #d6d6db;
+  --text-3: #a3a3ad;
+  --text-4: #8b8b95;
+  --text-inv: #0f1012;
+
+  /* 暗色下 accent 提亮 8%，派生色透明度略高以在深底上可见 */
+  --accent: color-mix(in srgb, var(--accent-base), #fff 6%);
+  --accent-hi: color-mix(in srgb, var(--accent-base), #fff 18%);
+  --accent-lo: color-mix(in srgb, var(--accent-base), #000 12%);
+  --accent-soft: color-mix(in srgb, var(--accent-base), transparent 89%);
+  --accent-soft-2: color-mix(in srgb, var(--accent-base), transparent 80%);
+  --accent-glow: color-mix(in srgb, var(--accent-base), transparent 72%);
+  --accent-ring: color-mix(in srgb, var(--accent-base), transparent 82%);
+  --border-focus: var(--accent);
+
+  --danger: #f87171;
+  --danger-hi: #fca5a5;
+  --danger-soft: rgb(248 113 113 / 12%);
+  --warn: #fbbf24;
+  --warn-soft: rgb(251 191 36 / 12%);
+  --info: #60a5fa;
+  --info-soft: rgb(96 165 250 / 12%);
+
+  --mark-bg: #713f12;
+  --mark-fg: #fef08a;
+
+  --shadow-1:
+    0 1px 2px rgb(0 0 0 / 30%), 0 0 0 1px rgb(255 255 255 / 4%);
+  --shadow-2:
+    0 1px 2px rgb(0 0 0 / 40%), 0 4px 12px rgb(0 0 0 / 40%),
+    0 0 0 1px rgb(255 255 255 / 5%);
+  --shadow-3:
+    0 4px 12px rgb(0 0 0 / 50%), 0 16px 40px rgb(0 0 0 / 50%),
+    0 0 0 1px rgb(255 255 255 / 5%);
+  --shadow-4:
+    0 12px 24px rgb(0 0 0 / 60%), 0 32px 64px rgb(0 0 0 / 60%),
+    0 0 0 1px rgb(255 255 255 / 6%);
+  --shadow-glow:
+    0 12px 36px var(--accent-glow), 0 4px 12px rgb(0 0 0 / 40%);
+
+  --scrim: rgb(0 0 0 / 66%);
+}

@@ -1,0 +1,426 @@
+/* ── 书签条目：卡片 / 列表 / 紧凑三态，均由虚拟列表绝对定位 ──────────────── */
+
+/* ───── 基底 ─────
+   关键：transition 不含 transform。虚拟滚动每帧改 inline transform 定位，
+   若 transition 含 transform 会触发插值动画导致严重掉帧拖影。
+   hover 的视觉反馈用 shadow + border + background 表达，不用 transform 位移，
+   避免 inline translate3d 与 hover transform 互相覆盖。 */
+.item {
+  position: absolute;
+  top: 0;
+  left: 0;
+  display: flex;
+  align-items: center;
+  gap: 11px;
+  padding: 11px 13px;
+  color: inherit;
+  /* 背景启用时卡片半透明实色（去掉毛玻璃避免性能开销） */
+  background: color-mix(in srgb, var(--surface), transparent calc((1 - var(--page-opacity)) * 100%));
+  border: 1px solid var(--border);
+  border-radius: var(--r-md);
+  cursor: default;
+  contain: layout style;
+  transition:
+    border-color var(--dur-1) var(--ease),
+    box-shadow var(--dur-2) var(--ease),
+    background-color var(--dur-1) var(--ease);
+}
+
+/* 仅滚动时把卡片提升为合成层提升帧率；静止时回落普通层，让文字用子像素渲染保持清晰 */
+.app.is-scrolling .item {
+  will-change: transform;
+}
+
+/* hover：更明显的视觉反馈，不用 transform 位移（虚拟滚动 inline transform 会被 CSS 覆盖） */
+.item:hover {
+  border-color: var(--accent);
+  background: color-mix(in srgb, var(--surface-hover), transparent calc((1 - var(--page-opacity)) * 100%));
+  box-shadow:
+    var(--shadow-3),
+    0 0 0 1px var(--accent-soft-2),
+    0 14px 34px -16px var(--accent-glow);
+}
+
+.item.is-selected {
+  border-color: var(--accent);
+  background: color-mix(in srgb, var(--accent-soft), transparent calc((1 - var(--page-opacity)) * 60%));
+  box-shadow:
+    var(--shadow-2),
+    0 0 0 1px var(--accent);
+}
+
+.item.is-selected:hover {
+  background: color-mix(in srgb, var(--accent-soft-2), transparent calc((1 - var(--page-opacity)) * 60%));
+}
+
+.item.is-dragging {
+  opacity: 0.4;
+}
+
+/* 编辑模式：进入后所有卡片常驻操作区与勾选框，避免 hover 误触跳转 */
+.app.is-editing .item {
+  border-style: dashed;
+  border-color: var(--border-2);
+}
+
+/* ───── 图标 ───── */
+.item__fav {
+  position: relative;
+  display: grid;
+  place-items: center;
+  width: 32px;
+  height: 32px;
+  flex: none;
+  overflow: hidden;
+  background: var(--surface-2);
+  border-radius: var(--r-sm);
+  box-shadow: inset 0 0 0 1px var(--border);
+}
+
+.item__fav img {
+  width: 18px;
+  height: 18px;
+  object-fit: contain;
+}
+
+.item__letter {
+  color: #fff;
+  font-size: 13px;
+  font-weight: 650;
+  line-height: 32px;
+  width: 100%;
+  height: 100%;
+  text-align: center;
+  letter-spacing: -0.01em;
+}
+
+/* ───── 文本 ───── */
+.item__body {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+  flex: 1;
+}
+
+.item__title {
+  font-size: 13.5px;
+  font-weight: 560;
+  line-height: 1.4;
+  color: var(--text);
+  letter-spacing: -0.008em;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.item__sub {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+  color: var(--text-3);
+  font-size: 11.5px;
+}
+
+.item__host {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.item__dot {
+  width: 2px;
+  height: 2px;
+  flex: none;
+  background: currentcolor;
+  border-radius: 50%;
+  opacity: 0.55;
+}
+
+.item__folder {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  flex: none;
+  max-width: 40%;
+}
+
+.item__tags {
+  display: flex;
+  gap: 4px;
+  overflow: hidden;
+}
+
+/* ───── 操作区：默认隐藏且不拦截指针，编辑模式常驻并可交互 ───── */
+.item__actions {
+  display: flex;
+  align-items: center;
+  gap: 2px;
+  flex: none;
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity var(--dur-1) var(--ease);
+}
+
+/* 仅在编辑模式下显示，非编辑模式不再 hover 弹出，杜绝误触 */
+.app.is-editing .item__actions {
+  opacity: 1;
+  pointer-events: auto;
+}
+
+.item__act {
+  display: grid;
+  place-items: center;
+  width: 26px;
+  height: 26px;
+  color: var(--text-3);
+  border-radius: var(--r-xs);
+  transition:
+    color var(--dur-1),
+    background-color var(--dur-1);
+}
+
+.item__act svg {
+  width: 14px;
+  height: 14px;
+}
+
+.item__act:hover {
+  color: var(--text);
+  background: var(--surface-2);
+}
+
+.item__act.is-on,
+.item__act.is-on:hover {
+  color: var(--warn);
+}
+
+.item__act--danger:hover {
+  color: var(--danger);
+  background: var(--danger-soft);
+}
+
+/* 结构：列表/紧凑态让 head、foot 透明化，直接参与行内 flex 排列 */
+.item__head,
+.item__foot {
+  display: contents;
+}
+
+/* 勾选角标：默认隐藏且不拦截指针，编辑模式常驻并可交互 */
+.item__check {
+  flex: none;
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity var(--dur-1) var(--ease);
+}
+
+.app.is-editing .item__check,
+.item.is-selected .item__check {
+  opacity: 1;
+}
+
+.app.is-editing .item__check {
+  pointer-events: auto;
+}
+
+/* ───── 卡片态 ───── */
+.view-grid .item {
+  flex-direction: column;
+  align-items: stretch;
+  gap: 10px;
+  padding: 14px 15px 12px;
+}
+
+.view-grid .item__head {
+  display: flex;
+  align-items: flex-start;
+  gap: 11px;
+  min-width: 0;
+  flex: 1;
+}
+
+.view-grid .item__fav {
+  width: 36px;
+  height: 36px;
+  border-radius: var(--r-sm);
+}
+
+.view-grid .item__fav img {
+  width: 22px;
+  height: 22px;
+}
+
+.view-grid .item__letter {
+  line-height: 36px;
+  font-size: 15px;
+}
+
+.view-grid .item__title {
+  font-size: 13.5px;
+  white-space: normal;
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+  min-height: 2.8em;
+}
+
+.view-grid .item__foot {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  min-width: 0;
+  padding-top: 9px;
+  border-top: 1px solid var(--border);
+}
+
+.view-grid .item__folder {
+  flex: 0 1 auto;
+}
+
+.view-grid .item__check {
+  position: absolute;
+  top: 11px;
+  right: 12px;
+  z-index: 2;
+}
+
+/* ───── 列表态 ───── */
+.view-list .item {
+  padding: 9px 13px;
+}
+
+.view-list .item__body {
+  flex-direction: row;
+  align-items: baseline;
+  gap: 12px;
+}
+
+.view-list .item__title {
+  flex: 0 1 auto;
+  max-width: 50%;
+}
+
+.view-list .item__sub {
+  flex: 1;
+}
+
+.view-list .item__date {
+  flex: none;
+  color: var(--text-3);
+  font-size: 11.5px;
+  font-variant-numeric: tabular-nums;
+}
+
+.view-list .item__folder {
+  flex: none;
+  max-width: 160px;
+}
+
+/* ───── 紧凑态 ───── */
+.view-compact .item {
+  gap: 9px;
+  padding: 5px 10px;
+  border-radius: var(--r-sm);
+  border-color: transparent;
+  background: transparent;
+}
+
+.view-compact .item:hover {
+  border-color: var(--accent);
+  background: color-mix(in srgb, var(--surface), transparent calc((1 - var(--page-opacity)) * 100%));
+  box-shadow: var(--shadow-2);
+}
+
+.view-compact .item__fav {
+  width: 20px;
+  height: 20px;
+  border-radius: var(--r-xs);
+  background: transparent;
+  box-shadow: none;
+}
+
+.view-compact .item__fav img {
+  width: 14px;
+  height: 14px;
+}
+
+.view-compact .item__letter {
+  line-height: 20px;
+  font-size: 10px;
+  border-radius: var(--r-xs);
+}
+
+.view-compact .item__body {
+  flex-direction: row;
+  align-items: baseline;
+  gap: 9px;
+}
+
+.view-compact .item__title {
+  font-size: 13px;
+  font-weight: 500;
+  flex: 0 1 auto;
+}
+
+.view-compact .item__sub {
+  flex: 1;
+  font-size: 11px;
+}
+
+.view-compact .item__folder {
+  max-width: 100px;
+  height: 18px;
+  font-size: 10.5px;
+}
+
+.view-compact .item__act {
+  width: 22px;
+  height: 22px;
+}
+
+/* ───── 底部批量操作条 ───── */
+.selbar {
+  position: absolute;
+  bottom: 24px;
+  left: 50%;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 8px 9px 8px 16px;
+  background: color-mix(in srgb, var(--surface), transparent calc((1 - var(--page-opacity)) * 100%));
+  backdrop-filter: saturate(1.6) blur(18px);
+  -webkit-backdrop-filter: saturate(1.6) blur(18px);
+  border: 1px solid var(--border);
+  border-radius: var(--r-full);
+  box-shadow: var(--shadow-3);
+  transform: translate(-50%, 20px);
+  opacity: 0;
+  visibility: hidden;
+  z-index: var(--z-selbar);
+  transition:
+    opacity var(--dur-2) var(--ease),
+    transform var(--dur-2) var(--ease-spring),
+    visibility var(--dur-2);
+}
+
+.selbar.is-open {
+  opacity: 1;
+  visibility: visible;
+  transform: translate(-50%, 0);
+}
+
+.selbar__count {
+  font-size: 13px;
+  font-weight: 560;
+  white-space: nowrap;
+  letter-spacing: -0.005em;
+}
+
+.selbar__count b {
+  color: var(--accent);
+  font-variant-numeric: tabular-nums;
+}

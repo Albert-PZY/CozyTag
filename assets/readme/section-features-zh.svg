@@ -1,0 +1,9 @@
+<svg viewBox="0 0 1200 120" width="100%" xmlns="http://www.w3.org/2000/svg" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', 'PingFang SC', 'Microsoft YaHei', sans-serif">
+  <title>功能</title>
+  <desc>CozyTag 功能区块标题</desc>
+  <rect x="0" y="0" width="1200" height="120" rx="16" fill="#0f1114"/>
+  <rect x="0.5" y="0.5" width="1199" height="119" rx="15.5" fill="none" stroke="#2a2d34"/>
+  <rect x="48" y="36" width="6" height="48" rx="3" fill="#0d9488"/>
+  <text x="74" y="62" fill="#f4f4f5" font-size="38" font-weight="700">有哪些功能</text>
+  <text x="76" y="94" fill="#8b919b" font-size="20" font-weight="450">离线优先 · 单文件分发 · 上千条书签也不卡 · 键盘操作</text>
+</svg>

@@ -1,0 +1,445 @@
+/* ── 控件：按钮 / 输入 / 分段器 / 标签 / 开关 ─────────────────────────── */
+
+/* ───── 按钮 ───── */
+.btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  height: 36px;
+  padding: 0 13px;
+  color: var(--text-2);
+  font-size: 13px;
+  font-weight: 530;
+  letter-spacing: -0.005em;
+  white-space: nowrap;
+  background: transparent;
+  border: 1px solid transparent;
+  border-radius: var(--r-md);
+  transition:
+    background-color var(--dur-1) var(--ease),
+    color var(--dur-1) var(--ease),
+    border-color var(--dur-1) var(--ease),
+    box-shadow var(--dur-1) var(--ease),
+    transform var(--dur-1) var(--ease);
+}
+
+.btn svg {
+  width: 16px;
+  height: 16px;
+  flex: none;
+}
+
+.btn:hover {
+  color: var(--text);
+  background: var(--surface-2);
+  transform: translateY(-1px);
+}
+
+.btn:active {
+  transform: translateY(0) scale(0.97);
+}
+
+.btn:disabled {
+  opacity: 0.45;
+  pointer-events: none;
+}
+
+/* 轮廓按钮：精致描边 + 微妙阴影 */
+.btn--outline {
+  color: var(--text);
+  background: var(--surface);
+  border-color: var(--border);
+  box-shadow: var(--shadow-1);
+}
+
+/* ───── 文本分段控件（用于文字选项，如字体切换） ───── */
+.segment {
+  display: inline-flex;
+  gap: 2px;
+  padding: 3px;
+  background: var(--surface-2);
+  border: 1px solid var(--border);
+  border-radius: var(--r-md);
+}
+
+.segment__btn {
+  padding: 0 14px;
+  height: 32px;
+  color: var(--text-3);
+  font-size: 12.5px;
+  font-weight: 520;
+  background: transparent;
+  border: none;
+  border-radius: var(--r-sm);
+  transition:
+    background-color var(--dur-1) var(--ease),
+    color var(--dur-1) var(--ease),
+    box-shadow var(--dur-1) var(--ease);
+  cursor: pointer;
+}
+
+.segment__btn:hover {
+  color: var(--text);
+}
+
+.segment__btn.is-active {
+  color: var(--accent);
+  background: var(--surface);
+  box-shadow: var(--shadow-1);
+}
+
+.btn--outline:hover {
+  background: var(--surface-hover);
+  border-color: var(--border-2);
+}
+
+/* 主按钮：鲜明玉青渐变 + 彩色光晕 */
+.btn--primary {
+  color: var(--text-inv);
+  background: linear-gradient(180deg, var(--accent) 0%, var(--accent-hi) 100%);
+  box-shadow:
+    var(--shadow-2),
+    0 4px 12px var(--accent-glow),
+    inset 0 1px 0 rgb(255 255 255 / 18%);
+}
+
+.btn--primary:hover {
+  color: var(--text-inv);
+  background: linear-gradient(180deg, var(--accent-hi) 0%, var(--accent-hi) 100%);
+  box-shadow:
+    var(--shadow-2),
+    0 6px 18px var(--accent-glow),
+    inset 0 1px 0 rgb(255 255 255 / 18%);
+}
+
+.btn--danger {
+  color: var(--danger);
+}
+
+.btn--danger:hover {
+  color: var(--danger-hi);
+  background: var(--danger-soft);
+}
+
+.btn--icon {
+  width: 36px;
+  padding: 0;
+}
+
+/* 图标按钮 hover：背景更明显 + 微微缩放，反馈更清晰 */
+.btn--icon:hover {
+  background: var(--surface-3);
+  box-shadow: var(--shadow-1);
+}
+
+.btn--icon.is-active {
+  color: var(--accent);
+  background: var(--accent-soft);
+}
+
+.btn--sm {
+  height: 30px;
+  padding: 0 10px;
+  font-size: 12.5px;
+  border-radius: var(--r-sm);
+}
+
+.btn--sm.btn--icon {
+  width: 30px;
+}
+
+.btn--block {
+  width: 100%;
+}
+
+/* ───── 分段控件：更精致、更现代 ───── */
+.seg {
+  display: inline-flex;
+  gap: 2px;
+  padding: 3px;
+  background: var(--surface-2);
+  border: 1px solid var(--border);
+  border-radius: var(--r-md);
+}
+
+.seg__item {
+  display: grid;
+  place-items: center;
+  width: 32px;
+  height: 28px;
+  color: var(--text-3);
+  border-radius: var(--r-sm);
+  transition:
+    background-color var(--dur-1) var(--ease),
+    color var(--dur-1) var(--ease),
+    box-shadow var(--dur-1) var(--ease);
+}
+
+.seg__item svg {
+  width: 15px;
+  height: 15px;
+}
+
+.seg__item:hover {
+  color: var(--text);
+}
+
+.seg__item.is-active {
+  color: var(--accent);
+  background: var(--surface);
+  box-shadow: var(--shadow-1);
+}
+
+/* ───── 输入 ───── */
+.field {
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+}
+
+.field__label {
+  color: var(--text-2);
+  font-size: 12.5px;
+  font-weight: 560;
+  letter-spacing: -0.005em;
+}
+
+.field__hint {
+  color: var(--text-3);
+  font-size: 11.5px;
+  line-height: 1.6;
+}
+
+.input,
+.textarea,
+.select {
+  width: 100%;
+  min-height: 38px;
+  padding: 8px 12px;
+  color: var(--text);
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--r-sm);
+  font-size: 13px;
+  letter-spacing: -0.005em;
+  transition:
+    border-color var(--dur-1) var(--ease),
+    box-shadow var(--dur-1) var(--ease);
+}
+
+.textarea {
+  min-height: 80px;
+  resize: vertical;
+  line-height: 1.6;
+}
+
+.select {
+  appearance: none;
+  padding-right: 32px;
+  background-image:
+    linear-gradient(45deg, transparent 50%, currentcolor 50%),
+    linear-gradient(135deg, currentcolor 50%, transparent 50%);
+  background-position:
+    right 15px center,
+    right 10px center;
+  background-size:
+    5px 5px,
+    5px 5px;
+  background-repeat: no-repeat;
+  cursor: pointer;
+}
+
+.input:focus,
+.textarea:focus,
+.select:focus {
+  outline: none;
+  border-color: var(--accent);
+  box-shadow: 0 0 0 4px var(--accent-ring);
+}
+
+.input::placeholder,
+.textarea::placeholder {
+  color: var(--text-4);
+}
+
+/* ───── 复选框 ───── */
+.check {
+  display: inline-flex;
+  align-items: center;
+  gap: 9px;
+  cursor: pointer;
+  user-select: none;
+}
+
+.check input {
+  position: absolute;
+  opacity: 0;
+  width: 0;
+  height: 0;
+}
+
+.check__box {
+  display: grid;
+  place-items: center;
+  width: 17px;
+  height: 17px;
+  flex: none;
+  color: transparent;
+  background: var(--surface);
+  border: 1.5px solid var(--border-2);
+  border-radius: 5px;
+  transition:
+    background-color var(--dur-1) var(--ease),
+    border-color var(--dur-1) var(--ease),
+    color var(--dur-1) var(--ease);
+}
+
+.check__box svg {
+  width: 11px;
+  height: 11px;
+  stroke-width: 3;
+}
+
+.check input:checked + .check__box {
+  color: var(--text-inv);
+  background: var(--accent);
+  border-color: var(--accent);
+}
+
+.check input:indeterminate + .check__box {
+  color: var(--accent);
+  background: var(--accent-soft-2);
+  border-color: var(--accent);
+}
+
+.check input:indeterminate + .check__box svg {
+  clip-path: inset(45% 15% 45% 15%);
+  color: var(--accent);
+}
+
+.check input:focus-visible + .check__box {
+  box-shadow: 0 0 0 4px var(--accent-ring);
+}
+
+.check__text {
+  font-size: 13px;
+}
+
+/* ───── 开关：更精致 ───── */
+.switch {
+  position: relative;
+  width: 38px;
+  height: 22px;
+  flex: none;
+  background: var(--surface-3);
+  border: 1px solid var(--border);
+  border-radius: var(--r-full);
+  transition:
+    background-color var(--dur-2) var(--ease),
+    border-color var(--dur-2) var(--ease);
+}
+
+.switch::after {
+  content: '';
+  position: absolute;
+  top: 2px;
+  left: 2px;
+  width: 16px;
+  height: 16px;
+  background: var(--surface);
+  border-radius: 50%;
+  box-shadow: var(--shadow-2);
+  transition: transform var(--dur-2) var(--ease);
+}
+
+.switch.is-on {
+  background: var(--accent);
+  border-color: var(--accent);
+}
+
+.switch.is-on::after {
+  transform: translateX(16px);
+}
+
+/* ───── 标签 chip ───── */
+.chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  max-width: 100%;
+  height: 22px;
+  padding: 0 8px;
+  color: var(--text-3);
+  font-size: 11px;
+  font-weight: 540;
+  background: var(--surface-2);
+  border: 1px solid var(--border);
+  border-radius: var(--r-full);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.chip svg {
+  width: 11px;
+  height: 11px;
+  flex: none;
+}
+
+.chip--accent {
+  color: var(--accent);
+  background: var(--accent-soft);
+  border-color: transparent;
+}
+
+.chip--del {
+  cursor: pointer;
+}
+
+.chip--del:hover {
+  color: var(--danger);
+  background: var(--danger-soft);
+  border-color: transparent;
+}
+
+kbd {
+  display: inline-grid;
+  place-items: center;
+  min-width: 18px;
+  height: 20px;
+  padding: 0 5px;
+  color: var(--text-3);
+  font-family: var(--font-sans);
+  font-size: 10.5px;
+  font-weight: 540;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-bottom-width: 2px;
+  border-radius: 5px;
+}
+
+.divider {
+  width: 1px;
+  height: 22px;
+  margin: 0 4px;
+  background: var(--border);
+  flex: none;
+}
+
+/* ───── 进度条 ───── */
+.progress {
+  width: 100%;
+  height: 4px;
+  overflow: hidden;
+  background: var(--surface-3);
+  border-radius: var(--r-full);
+}
+
+.progress__bar {
+  height: 100%;
+  width: 0;
+  background: linear-gradient(90deg, var(--accent) 0%, var(--accent-lo) 100%);
+  border-radius: inherit;
+  transition: width 0.22s var(--ease);
+}

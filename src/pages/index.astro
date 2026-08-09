@@ -1,0 +1,140 @@
+---
+import { icons } from '../lib/ui/icons';
+import '../styles/index.scss';
+
+const title = 'CozyTag · 书签管理';
+const desc = '本地优先的标签页管理器：分类、搜索、导入导出 Chrome 书签，数据只存在你的浏览器里。';
+---
+
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <meta name="description" content={desc} />
+    <meta name="theme-color" content="#fafaf9" />
+    <meta name="color-scheme" content="light dark" />
+    <title>{title}</title>
+    <link rel="icon" href={`data:image/svg+xml,${encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><rect width="24" height="24" rx="6" fill="%230d9488"/><path d="M8 5.5h8a1 1 0 0 1 1 1v12l-5-2.9-5 2.9v-12a1 1 0 0 1 1-1Z" fill="none" stroke="white" stroke-width="1.6" stroke-linejoin="round"/></svg>')}` } />
+    <script is:inline>
+      (function () {
+        try {
+          var m = localStorage.getItem('cozytag.theme') || 'system';
+          var dark = m === 'dark' || (m === 'system' && matchMedia('(prefers-color-scheme: dark)').matches);
+          document.documentElement.dataset.theme = dark ? 'dark' : 'light';
+          // 首屏同步读取主题色调缓存，避免 boot 期间显示默认玉青造成色闪
+          var a = localStorage.getItem('cozytag.accent') || 'teal';
+          document.documentElement.dataset.accent = a;
+        } catch (e) {
+          document.documentElement.dataset.theme = 'light';
+          document.documentElement.dataset.accent = 'teal';
+        }
+      })();
+    </script>
+  </head>
+
+  <body>
+    <!-- 自定义页面背景层（用户上传图/GIF/视频） -->
+    <div class="bg-layer" id="bg-layer"></div>
+
+    <div class="app">
+      <!-- ───────────────────────── 顶栏 ───────────────────────── -->
+      <header class="topbar">
+        <div class="brand">
+          <span class="brand__logo" set:html={icons.logo} />
+          <span class="brand__name">Cozy<em>Tag</em></span>
+        </div>
+
+        <button class="btn btn--icon" type="button" data-act="sidebar" title="收起 / 展开侧栏" set:html={icons.panel} />
+
+        <div class="search">
+          <span class="search__icon" set:html={icons.search} />
+          <input
+            class="search__input"
+            type="text"
+            autocomplete="off"
+            spellcheck="false"
+            placeholder="搜索标题、网址或标签…"
+            aria-label="搜索书签"
+          />
+          <span class="search__kbd"><kbd>Ctrl</kbd><kbd>K</kbd></span>
+          <button class="search__clear" type="button" aria-label="清空搜索" set:html={icons.x} />
+        </div>
+
+        <div class="topbar__spacer"></div>
+
+        <div class="seg topbar__wide" role="group" aria-label="视图模式">
+          <button class="seg__item" type="button" data-view="grid" title="卡片视图" set:html={icons.grid} />
+          <button class="seg__item" type="button" data-view="list" title="列表视图" set:html={icons.rows} />
+          <button class="seg__item" type="button" data-view="compact" title="紧凑视图" set:html={icons.list} />
+        </div>
+
+        <button class="btn btn--icon topbar__wide" type="button" data-act="sort" title="排序与外观" set:html={icons.sort} />
+
+        <span class="divider topbar__wide"></span>
+
+        <button class="btn" type="button" data-act="import" title="导入书签（Ctrl+I）">
+          <Fragment set:html={icons.upload} /><span class="topbar__wide">导入</span>
+        </button>
+        <button class="btn" type="button" data-act="export" title="导出书签（Ctrl+E）">
+          <Fragment set:html={icons.download} /><span class="topbar__wide">导出</span>
+        </button>
+
+        <span class="divider"></span>
+
+        <button class="btn btn--icon" type="button" data-act="theme" title="切换主题" set:html={icons.monitor} />
+        <button class="btn btn--icon" type="button" data-act="settings" title="设置" set:html={icons.settings} />
+      </header>
+
+      <!-- ───────────────────────── 主体 ───────────────────────── -->
+      <div class="body">
+        <aside class="sidebar">
+          <div class="sidebar__scroll scroll" id="sidebar"></div>
+          <div class="sidebar__foot" id="sidebar-foot"></div>
+          <div class="sidebar__resizer" id="sidebar-resizer" aria-hidden="true"></div>
+        </aside>
+        <div class="sidebar__scrim"></div>
+
+        <main class="content">
+          <div class="crumbbar">
+            <div class="crumbs" id="crumbs"></div>
+            <button class="btn btn--sm btn--outline" type="button" id="btn-edit" data-act="edit-mode" title="编辑模式">
+              <Fragment set:html={icons.pencil} /><span class="topbar__wide">编辑</span>
+            </button>
+            <button class="btn btn--sm" type="button" id="btn-select" title="全选 / 取消（Ctrl+A）">
+              <Fragment set:html={icons.check} /><span>全选</span>
+            </button>
+            <button class="btn btn--sm btn--outline" type="button" id="btn-new" title="新增书签">
+              <Fragment set:html={icons.plus} /><span>新增</span>
+            </button>
+          </div>
+
+          <div class="scroller" id="scroller">
+            <div class="canvas" id="canvas"></div>
+            <div class="empty" id="empty" hidden></div>
+          </div>
+
+          <div class="selbar" id="selbar"></div>
+        </main>
+      </div>
+    </div>
+
+    <div class="dropveil" id="dropveil">
+      <div class="dropveil__card">
+        <Fragment set:html={icons.upload} />
+        <div>松手即可解析书签文件</div>
+      </div>
+    </div>
+
+    <div class="boot" id="boot">
+      <div class="boot__mark">
+        <span class="spinner"></span>
+        <span>CozyTag 正在读取本地数据…</span>
+      </div>
+    </div>
+
+    <script>
+      import '../lib/app';
+    </script>
+  </body>
+</html>

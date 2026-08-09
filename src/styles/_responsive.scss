@@ -1,0 +1,294 @@
+/* ── 响应式：窄屏把侧栏改为抽屉 + 顶栏紧凑 + 触控优化 ──────────────── */
+
+.sidebar__scrim {
+  display: none;
+}
+
+/* 平板及以下：顶栏紧凑 */
+@media (max-width: 1024px) {
+  :root {
+    --topbar-h: 56px;
+    --sidebar-w: 220px;
+  }
+  .brand__name {
+    font-size: 15px;
+  }
+}
+
+/* 手机：侧栏改抽屉 */
+@media (max-width: 860px) {
+  :root {
+    --topbar-h: 54px;
+    --sidebar-w: 264px;
+  }
+
+  .brand__name {
+    display: none;
+  }
+
+  /* 顶栏：允许换行，搜索框独占第二行 */
+  .topbar {
+    flex-wrap: wrap;
+    height: auto;
+    min-height: var(--topbar-h);
+    padding: 8px 10px;
+    row-gap: 8px;
+  }
+
+  .brand {
+    gap: 6px;
+    padding-right: 2px;
+  }
+
+  .brand__logo {
+    width: 28px;
+    height: 28px;
+  }
+
+  .search {
+    flex: 1 1 100%;
+    order: 10;
+  }
+
+  .search__input {
+    height: 38px;
+    padding: 0 44px 0 12px;
+    font-size: 16px; /* ≥16px 防 iOS 自动放大 */
+  }
+
+  .search__icon {
+    left: 12px;
+  }
+
+  .search__kbd {
+    display: none;
+  }
+
+  .topbar__spacer {
+    display: none;
+  }
+
+  /* 小屏下让侧栏开关后的空白把主题/设置推到右边 */
+  .topbar [data-act="sidebar"] {
+    margin-right: auto;
+  }
+
+  /* 次要按钮在手机上隐藏，用命令面板访问 */
+  .topbar__wide {
+    display: none !important;
+  }
+
+  /* 手机上侧栏 position:fixed 脱离网格，主区单列全宽 */
+  .body {
+    grid-template-columns: 1fr;
+  }
+
+  /* 侧栏改抽屉：由 is-drawer-open 控制，默认隐藏，内容全宽可见 */
+  .sidebar {
+    position: fixed;
+    top: var(--topbar-h);
+    bottom: 0;
+    left: 0;
+    width: var(--sidebar-w);
+    max-width: 84vw;
+    opacity: 1 !important;
+    pointer-events: auto !important;
+    z-index: var(--z-selbar);
+    background: var(--surface);
+    box-shadow: var(--shadow-3);
+    transform: translateX(-100%);
+    transition: transform var(--dur-2) var(--ease-out);
+  }
+
+  .app.is-drawer-open .sidebar {
+    transform: none;
+  }
+
+  .app.is-drawer-open .sidebar__scrim {
+    display: block;
+    position: fixed;
+    inset: var(--topbar-h) 0 0;
+    background: var(--scrim);
+    z-index: 30;
+    animation: scrim-in var(--dur-2) var(--ease) forwards;
+  }
+
+  /* 手机上隐藏拖拽手柄 */
+  .sidebar__resizer {
+    display: none;
+  }
+
+  .scroller {
+    padding: 4px 12px 100px;
+  }
+
+  .crumbbar {
+    padding: 10px 12px;
+    flex-wrap: wrap;
+    gap: 6px;
+  }
+
+  .crumbs {
+    font-size: 13px;
+  }
+
+  /* 卡片在手机上更紧凑 */
+  .view-grid .item {
+    /* 手机单列，宽度自适应 */
+  }
+
+  /* 面包屑按钮在小屏下保持可点 */
+  .crumbbar .btn {
+    height: 32px;
+    padding: 0 10px;
+    font-size: 12.5px;
+  }
+}
+
+@keyframes scrim-in {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+
+/* 小手机：进一步紧凑 */
+@media (max-width: 560px) {
+  :root {
+    --topbar-h: 52px;
+  }
+
+  .topbar {
+    padding: 6px 8px;
+  }
+
+  .brand__logo {
+    width: 26px;
+    height: 26px;
+  }
+
+  .search__input {
+    height: 36px;
+    font-size: 16px;
+  }
+
+  .btn--icon {
+    width: 34px;
+    height: 34px;
+  }
+
+  .btn--icon svg,
+  .btn svg {
+    width: 18px;
+    height: 18px;
+  }
+
+  .selbar {
+    left: 10px;
+    right: 10px;
+    bottom: 16px;
+    transform: translateY(20px);
+    justify-content: space-between;
+    border-radius: var(--r-lg);
+    padding: 8px 10px 8px 14px;
+  }
+
+  .selbar.is-open {
+    transform: none;
+  }
+
+  .selbar .btn {
+    height: 32px;
+    padding: 0 9px;
+    font-size: 12.5px;
+  }
+
+  .modal {
+    max-height: 92vh;
+    border-radius: var(--r-lg);
+  }
+
+  .overlay {
+    padding: 8px;
+  }
+
+  .palette {
+    padding-top: 8vh;
+  }
+
+  .palette .modal {
+    border-radius: var(--r-lg);
+  }
+
+  .palette__input {
+    height: 46px;
+    font-size: 16px;
+  }
+
+  /* 紧凑视图在手机上切回单列 grid，避免文字挤压 */
+  .view-compact {
+    --compact-min: 100%;
+  }
+
+  /* 空状态在小屏下更小 */
+  .empty__icon {
+    width: 72px;
+    height: 72px;
+  }
+}
+
+/* 超小屏：极简 */
+@media (max-width: 380px) {
+  .crumbbar .btn span {
+    display: none;
+  }
+  .crumbbar .btn {
+    width: 34px;
+    padding: 0;
+  }
+}
+
+/* 触控设备：增大点击区域 */
+@media (hover: none) and (pointer: coarse) {
+  .nav-item {
+    min-height: 40px;
+    padding: 0 12px;
+  }
+
+  .item {
+    padding: 12px 14px;
+  }
+
+  .btn {
+    min-height: 38px;
+  }
+
+  /* 触控下隐藏 hover 依赖的交互，编辑模式常驻操作按钮 */
+  .app.is-editing .item__actions {
+    gap: 4px;
+  }
+
+  .item__act {
+    width: 36px;
+    height: 36px;
+  }
+}
+
+/* 横屏手机：顶栏不换行，紧凑单行 */
+@media (max-width: 900px) and (orientation: landscape) and (max-height: 480px) {
+  .topbar {
+    flex-wrap: nowrap;
+  }
+  .search {
+    flex: 1 1 auto;
+    order: 0;
+  }
+}
+
+@media print {
+  .topbar,
+  .sidebar,
+  .selbar,
+  .toasts,
+  .crumbbar {
+    display: none !important;
+  }
+}
