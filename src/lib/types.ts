@@ -93,6 +93,8 @@ export interface BackgroundConfig {
   posY: number;
   /** 媒体 MIME，用于判断图/视频 */
   mime: string;
+  /** 背景视频音量 0-100，仅视频背景生效 */
+  volume: number;
 }
 
 export interface Settings {
@@ -128,4 +130,5 @@ export const DEFAULT_BACKGROUND: BackgroundConfig = {
   posX: 50,
   posY: 50,
   mime: '',
+  volume: 50,
 };

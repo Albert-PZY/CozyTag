@@ -414,6 +414,33 @@ function bindBackTop(): void {
   });
 }
 
+/**
+ * 播放背景视频并按用户设定的音量输出声音。
+ * 浏览器默认禁止带声音的视频自动播放，只有用户与页面交互后才允许。
+ * 因此先尝试带声播放，被拦截时回退为静音自动播放，并在首次用户交互后自动恢复音量。
+ */
+function playBackgroundVideo(v: HTMLVideoElement, volume: number): void {
+  const vol = Math.max(0, Math.min(1, volume / 100));
+  v.volume = vol;
+  const wantSound = vol > 0;
+  v.muted = !wantSound;
+  const tryPlay = () => v.play().catch(() => undefined);
+  void v.play().catch(() => {
+    if (!wantSound) return;
+    v.muted = true;
+    void tryPlay();
+    const unmute = () => {
+      v.muted = false;
+      v.volume = vol;
+      void tryPlay();
+      window.removeEventListener('pointerdown', unmute);
+      window.removeEventListener('keydown', unmute);
+    };
+    window.addEventListener('pointerdown', unmute, { once: true });
+    window.addEventListener('keydown', unmute, { once: true });
+  });
+}
+
 /** 应用自定义背景：图 / GIF / 视频到 .bg-layer，统一自适应覆盖 */
 function applyBackground(bg: BackgroundConfig): void {
   const layer = document.getElementById('bg-layer');
@@ -422,7 +449,10 @@ function applyBackground(bg: BackgroundConfig): void {
   // 背景图自身不透明度
   layer.style.setProperty('--bg-opacity', bg.enabled && bg.src ? String(bg.opacity / 100) : '0');
   // 页面内容层不透明度：让顶栏/侧栏/卡片等表面层半透明，背景透出
-  document.documentElement.style.setProperty('--page-opacity', bg.enabled && bg.src ? String(bg.pageOpacity / 100) : '1');
+  const pageOpacity = bg.enabled && bg.src ? bg.pageOpacity / 100 : 1;
+  document.documentElement.style.setProperty('--page-opacity', String(pageOpacity));
+  // 模态框不透明度：独立于页面，保底 0.5，避免设置弹窗过透看不清
+  document.documentElement.style.setProperty('--modal-opacity', String(Math.max(0.5, pageOpacity)));
 
   if (!bg.enabled || !bg.src) {
     body.classList.remove('has-bg');
@@ -433,18 +463,18 @@ function applyBackground(bg: BackgroundConfig): void {
   body.classList.add('has-bg');
 
   if (bg.mime.startsWith('video/')) {
-    // 视频用 <video> 元素 autoplay loop muted
+    // 视频用 <video> 元素 autoplay loop，音量由用户设置控制
     let v = layer.querySelector('video');
     if (!v) {
       layer.replaceChildren();
       v = document.createElement('video');
       v.autoplay = true;
       v.loop = true;
-      v.muted = true;
       v.setAttribute('playsinline', '');
       layer.appendChild(v);
     }
     if (v.src !== bg.src) v.src = bg.src;
+    playBackgroundVideo(v, bg.volume);
     layer.style.backgroundImage = '';
   } else {
     // 图 / GIF 用 background-image，统一 cover 覆盖
