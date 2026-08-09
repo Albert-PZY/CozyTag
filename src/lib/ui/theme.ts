@@ -15,7 +15,7 @@ export function resolveTheme(mode: ThemeMode): 'light' | 'dark' {
 export function applyTheme(mode: ThemeMode): void {
   const resolved = resolveTheme(mode);
   document.documentElement.dataset.theme = resolved;
-  document.documentElement.dataset.accent = store.settings.accent;
+  applyAccent(store.settings.accent);
   document.querySelector('meta[name="theme-color"]')?.setAttribute('content', resolved === 'dark' ? '#0f1012' : '#fafaf9');
   try {
     localStorage.setItem(LS_KEY, mode);
@@ -25,9 +25,42 @@ export function applyTheme(mode: ThemeMode): void {
   }
 }
 
-/** 单独应用主题色调（不触发主题切换动画） */
+/** 十六进制颜色 → HSL 三元组字符串「H S% L%」，供 --bg-tint 光晕使用 */
+function hexToHslTriple(hex: string): string {
+  const m = /^#?([\da-f]{3}|[\da-f]{6})$/i.exec(hex.trim());
+  if (!m) return '173 65% 41%';
+  let h = m[1];
+  if (h.length === 3) h = h[0] + h[0] + h[1] + h[1] + h[2] + h[2];
+  const r = parseInt(h.slice(0, 2), 16) / 255;
+  const g = parseInt(h.slice(2, 4), 16) / 255;
+  const b = parseInt(h.slice(4, 6), 16) / 255;
+  const max = Math.max(r, g, b);
+  const min = Math.min(r, g, b);
+  const l = (max + min) / 2;
+  let hue = 0;
+  let sat = 0;
+  const d = max - min;
+  if (d) {
+    sat = l > 0.5 ? d / (2 - max - min) : d / (max + min);
+    if (max === r) hue = ((g - b) / d + (g < b ? 6 : 0)) / 6;
+    else if (max === g) hue = ((b - r) / d + 2) / 6;
+    else hue = ((r - g) / d + 4) / 6;
+  }
+  return `${Math.round(hue * 360)} ${Math.round(sat * 100)}% ${Math.round(l * 100)}%`;
+}
+
+/** 单独应用主题色调（不触发主题切换动画）。custom 时把自定义色写入 CSS 变量 */
 export function applyAccent(accent: AccentColor): void {
-  document.documentElement.dataset.accent = accent;
+  const root = document.documentElement;
+  root.dataset.accent = accent;
+  if (accent === 'custom') {
+    const hex = store.settings.customAccent || '#0d9488';
+    root.style.setProperty('--accent-base', hex);
+    root.style.setProperty('--bg-tint', hexToHslTriple(hex));
+  } else {
+    root.style.removeProperty('--accent-base');
+    root.style.removeProperty('--bg-tint');
+  }
 }
 
 /** 需要外部 CDN 字体文件的风格 → jsDelivr 样式表地址（国内可达，避免 Google Fonts 被墙） */
@@ -37,6 +70,7 @@ const FONT_CDN: Partial<Record<FontFamily, string>> = {
 };
 
 const loadedFontCss = new Set<FontFamily>();
+const loadedCustomUrls = new Set<string>();
 
 /** 按需注入 CDN 字体样式表，仅在首次选中时加载，避免拖慢首屏 */
 function ensureFontCss(font: FontFamily): void {
@@ -50,9 +84,28 @@ function ensureFontCss(font: FontFamily): void {
   document.head.appendChild(link);
 }
 
+/** 注入用户自定义字体库样式表（去重加载），并把字体名写入 --font-custom 供 CSS 引用 */
+function ensureCustomFont(): void {
+  const url = store.settings.customFontUrl.trim();
+  const name = store.settings.customFontName.trim();
+  if (name) {
+    document.documentElement.style.setProperty('--font-custom', /[\s,]/.test(name) ? `"${name}"` : name);
+  } else {
+    document.documentElement.style.removeProperty('--font-custom');
+  }
+  if (!url || loadedCustomUrls.has(url)) return;
+  loadedCustomUrls.add(url);
+  const link = document.createElement('link');
+  link.rel = 'stylesheet';
+  link.href = url;
+  link.crossOrigin = 'anonymous';
+  document.head.appendChild(link);
+}
+
 /** 应用字体风格到 <html>，由 _tokens.scss 中的 [data-font] 规则接管 --font-sans */
 export function applyFont(font: FontFamily): void {
   ensureFontCss(font);
+  if (font === 'custom') ensureCustomFont();
   document.documentElement.dataset.font = font;
   try {
     localStorage.setItem('cozytag.font', font);

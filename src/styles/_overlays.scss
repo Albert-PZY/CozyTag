@@ -670,7 +670,7 @@
 /* 主题色调色板：8 色块网格 */
 .swatch-grid {
   display: grid;
-  grid-template-columns: repeat(8, 1fr);
+  grid-template-columns: repeat(9, 1fr);
   gap: 8px;
 }
 
@@ -700,6 +700,61 @@
   inset: 3px;
   border-radius: calc(var(--r-sm) - 3px);
   background: var(--swatch-color, var(--accent));
+}
+
+/* 自定义取色块：彩虹底 + 叠一层用户当前色，右下角内嵌隐藏的原生取色器 */
+.swatch--custom::before {
+  content: '';
+  position: absolute;
+  inset: 3px;
+  border-radius: calc(var(--r-sm) - 3px);
+  background: conic-gradient(from 0deg, #f43f5e, #f59e0b, #22c55e, #06b6d4, #6366f1, #d946ef, #f43f5e);
+  opacity: 0.9;
+}
+
+.swatch--custom::after {
+  inset: 3px;
+  background: var(--swatch-color);
+  mix-blend-mode: normal;
+  opacity: 0;
+}
+
+.swatch--custom.is-active::after {
+  opacity: 1;
+}
+
+.swatch__picker {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  opacity: 0;
+  border: 0;
+  padding: 0;
+  cursor: pointer;
+}
+
+/* 自定义字体输入区：默认折叠，选中「自定义」时展开 */
+.custom-font {
+  display: none;
+  margin-top: 12px;
+  padding-top: 12px;
+  border-top: 1px dashed var(--border);
+}
+
+.custom-font.is-open {
+  display: block;
+}
+
+.custom-font .field + .field {
+  margin-top: 10px;
+}
+
+.custom-font code {
+  font-family: var(--font-mono, ui-monospace, monospace);
+  font-size: 11px;
+  color: var(--text-2);
+  word-break: break-all;
 }
 
 /* 范围滑块：不透明度等 */

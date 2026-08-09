@@ -65,11 +65,11 @@ export type ViewMode = 'grid' | 'list' | 'compact';
 export type SortKey = 'added-desc' | 'added-asc' | 'title-asc' | 'title-desc' | 'host-asc';
 export type ThemeMode = 'light' | 'dark' | 'system';
 
-/** 主题色调调色板 */
-export type AccentColor = 'teal' | 'violet' | 'blue' | 'rose' | 'amber' | 'emerald' | 'orange' | 'slate';
+/** 主题色调调色板；custom 表示使用用户自定义的 customAccent 颜色 */
+export type AccentColor = 'teal' | 'violet' | 'blue' | 'rose' | 'amber' | 'emerald' | 'orange' | 'slate' | 'custom';
 
-/** 字体风格选择 */
-export type FontFamily = 'default' | 'hei' | 'song' | 'kai' | 'yuan';
+/** 字体风格选择；custom 表示使用用户自加的字体库链接 */
+export type FontFamily = 'default' | 'hei' | 'song' | 'kai' | 'yuan' | 'custom';
 
 /** 侧栏虚拟分组 */
 export type SmartScope = 'all' | 'recent' | 'favorite' | 'unsorted' | 'duplicates';
@@ -107,8 +107,14 @@ export interface Settings {
   density: 'cozy' | 'compact';
   /** 主题色调 */
   accent: AccentColor;
+  /** 自定义主题色（十六进制，如 #ff6600），accent 为 custom 时生效 */
+  customAccent: string;
   /** 字体风格 */
   fontFamily: FontFamily;
+  /** 自定义字体库样式表链接（CSS @font-face 的 URL），fontFamily 为 custom 时加载 */
+  customFontUrl: string;
+  /** 自定义字体的 font-family 名称，fontFamily 为 custom 时应用 */
+  customFontName: string;
   /** 编辑模式：开启后卡片常驻操作按钮，点击卡片为选中而非跳转 */
   editMode: boolean;
 }

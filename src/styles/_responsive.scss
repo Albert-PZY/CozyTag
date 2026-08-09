@@ -78,6 +78,22 @@
     display: none !important;
   }
 
+  /* 视图切换器在手机上保留可点，紧凑排布在顶栏首行 */
+  .seg {
+    padding: 2px;
+    gap: 1px;
+  }
+
+  .seg__item {
+    width: 34px;
+    height: 30px;
+  }
+
+  .seg__item svg {
+    width: 16px;
+    height: 16px;
+  }
+
   /* 手机上侧栏 position:fixed 脱离网格，主区单列全宽 */
   .body {
     grid-template-columns: 1fr;
@@ -179,6 +195,21 @@
   .btn svg {
     width: 18px;
     height: 18px;
+  }
+
+  /* 回顶按钮在小屏上略缩，抬高以避开底部选择栏 */
+  .backtop {
+    left: 16px;
+    bottom: 84px;
+    width: 42px;
+    height: 42px;
+  }
+
+  /* 导入/导出在小屏收成图标按钮，节省首行空间 */
+  .topbar .btn[data-act='import'],
+  .topbar .btn[data-act='export'] {
+    width: 36px;
+    padding: 0;
   }
 
   .selbar {

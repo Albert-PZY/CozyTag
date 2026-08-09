@@ -110,8 +110,7 @@ export class Sidebar {
         );
         host.appendChild(row);
         if (kids.length) {
-          const box = el('div', { class: 'nav-children' });
-          box.hidden = !this.openIds.has(f.id);
+          const box = el('div', { class: `nav-children${this.openIds.has(f.id) ? '' : ' is-collapsed'}` });
           build(f.id, depth + 1, box);
           host.appendChild(box);
         }
@@ -169,10 +168,18 @@ export class Sidebar {
       caret.addEventListener('click', (e) => {
         e.stopPropagation();
         const id = scope.value;
-        if (this.openIds.has(id)) this.openIds.delete(id);
-        else this.openIds.add(id);
+        const open = !this.openIds.has(id);
+        if (open) this.openIds.add(id);
+        else this.openIds.delete(id);
         this.persistOpen();
-        this.render();
+        // 就地切换展开态，触发 max-height 过渡；子分类结构不变时无需整树重建，动画更顺滑
+        const box = btn.nextElementSibling;
+        if (box?.classList.contains('nav-children')) {
+          caret.classList.toggle('is-open', open);
+          box.classList.toggle('is-collapsed', !open);
+        } else {
+          this.render();
+        }
       });
     }
     btn.appendChild(caret);

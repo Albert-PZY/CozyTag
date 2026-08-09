@@ -47,6 +47,9 @@ export const icons = {
   file: wrap('<path d="M14 3.2v5.2h5.2"/><path d="M18.8 20.8H5.2a1.2 1.2 0 0 1-1.2-1.2V4.4a1.2 1.2 0 0 1 1.2-1.2H14l6 6v10.4a1.2 1.2 0 0 1-1.2 1.2Z"/>'),
   command: wrap('<path d="M8.5 3.5a2.5 2.5 0 1 0 0 5h11a2.5 2.5 0 1 1 0 5m-11 0a2.5 2.5 0 1 0 0 5h11a2.5 2.5 0 1 1 0-5Z"/>'),
   undo: wrap('<path d="M4 9.5h10.5a5.5 5.5 0 0 1 0 11H8"/><path d="M8 5 3.6 9.5 8 14"/>'),
+  github: wrap('<path d="M9 19c-4.3 1.4-4.3-2.5-6-3m12 5v-3.5c0-1 .1-1.4-.5-2 2.8-.3 5.5-1.4 5.5-6a4.6 4.6 0 0 0-1.3-3.2 4.2 4.2 0 0 0-.1-3.2s-1.1-.3-3.5 1.3a12 12 0 0 0-6.2 0C6 3.6 4.9 3.9 4.9 3.9a4.2 4.2 0 0 0-.1 3.2A4.6 4.6 0 0 0 3.5 10.3c0 4.6 2.7 5.7 5.5 6-.6.6-.6 1.2-.5 2V22"/>'),
+  palette: wrap('<circle cx="13.5" cy="6.5" r="1.3" fill="currentColor" stroke="none"/><circle cx="17.5" cy="10.5" r="1.3" fill="currentColor" stroke="none"/><circle cx="8.5" cy="7.5" r="1.3" fill="currentColor" stroke="none"/><circle cx="6.5" cy="12.5" r="1.3" fill="currentColor" stroke="none"/><path d="M12 3a9 9 0 0 0 0 18c1.7 0 2.5-1.3 2-2.7-.5-1.5.5-2.3 1.8-2.3H18a3 3 0 0 0 3-3.2A9 9 0 0 0 12 3Z"/>'),
+  arrowUp: wrap('<path d="M12 19V5M6 11l6-6 6 6"/>'),
 } as const;
 
 export type IconName = keyof typeof icons;

@@ -2,7 +2,7 @@
 import { estimateUsage } from '../db';
 import { store } from '../state';
 import { DEFAULT_BACKGROUND } from '../types';
-import type { AccentColor, Bookmark } from '../types';
+import type { AccentColor, Bookmark, FontFamily } from '../types';
 import { el, formatBytes, formatDate, hostOf } from '../util';
 import { icon } from './icons';
 import { confirmDialog, openModal } from './modal';
@@ -308,41 +308,112 @@ export async function openSettings(): Promise<void> {
   const swatchField = el('div', { class: 'field' });
   swatchField.appendChild(el('label', { class: 'field__label', text: '主题色调' }));
   const grid = el('div', { class: 'swatch-grid' });
+
+  /* 自定义取色按钮：内嵌原生取色器，选中即用作主题色 */
+  const customSwatch = el('button', {
+    class: `swatch swatch--custom${store.settings.accent === 'custom' ? ' is-active' : ''}`,
+    type: 'button',
+    title: '自定义颜色',
+  });
+  const colorInput = el('input', { class: 'swatch__picker', type: 'color', value: store.settings.customAccent || '#0d9488' });
+  customSwatch.style.setProperty('--swatch-color', store.settings.customAccent || '#0d9488');
+  customSwatch.appendChild(colorInput);
+
+  const markActive = (active: HTMLElement) => {
+    for (const c of grid.children) c.classList.remove('is-active');
+    active.classList.add('is-active');
+  };
+
   for (const a of ACCENTS) {
     const s = el('button', { class: `swatch${store.settings.accent === a.id ? ' is-active' : ''}`, type: 'button', title: a.label });
     s.style.setProperty('--swatch-color', a.color);
     s.addEventListener('click', () => {
       setAccent(a.id);
-      for (const c of grid.children) c.classList.remove('is-active');
-      s.classList.add('is-active');
+      markActive(s);
     });
     grid.appendChild(s);
   }
+  /* 点击自定义块唤起取色器；选色时实时预览并持久化 */
+  customSwatch.addEventListener('click', () => colorInput.click());
+  colorInput.addEventListener('click', (e) => e.stopPropagation());
+  colorInput.addEventListener('input', () => {
+    const hex = colorInput.value;
+    customSwatch.style.setProperty('--swatch-color', hex);
+    void store.patchSettings({ customAccent: hex });
+    setAccent('custom');
+    markActive(customSwatch);
+  });
+  grid.appendChild(customSwatch);
   swatchField.appendChild(grid);
   m.body.appendChild(swatchField);
 
   /* 字体风格选择 */
   const fontField = el('div', { class: 'field' });
   fontField.appendChild(el('label', { class: 'field__label', text: '字体风格' }));
-  const fontOpts: Array<{ id: string; label: string }> = [
+  const fontOpts: Array<{ id: FontFamily; label: string }> = [
     { id: 'default', label: '默认' },
     { id: 'hei', label: '黑体' },
     { id: 'song', label: '宋体' },
     { id: 'kai', label: '楷体' },
     { id: 'yuan', label: '圆体' },
+    { id: 'custom', label: '自定义' },
   ];
+
+  /* 自定义字体输入区：填写字体族名与样式表链接，仅在选中「自定义」时展开 */
+  const customFontBox = el('div', { class: 'custom-font' });
+  const fontNameInput = el('input', {
+    class: 'input',
+    type: 'text',
+    value: store.settings.customFontName,
+    placeholder: '字体名称，如 LXGW WenKai',
+  });
+  const fontUrlInput = el('input', {
+    class: 'input',
+    type: 'url',
+    value: store.settings.customFontUrl,
+    placeholder: 'https://cdn.jsdelivr.net/npm/…/style.css',
+  });
+  const applyCustomFont = () => {
+    void store.patchSettings({
+      customFontName: fontNameInput.value.trim(),
+      customFontUrl: fontUrlInput.value.trim(),
+    });
+    setFont('custom');
+  };
+  fontNameInput.addEventListener('change', applyCustomFont);
+  fontUrlInput.addEventListener('change', applyCustomFont);
+  customFontBox.append(
+    el('div', { class: 'field' }, [el('label', { class: 'field__label', text: '字体名称' }), fontNameInput]),
+    el('div', { class: 'field' }, [el('label', { class: 'field__label', text: '字体库链接' }), fontUrlInput]),
+    el('p', {
+      class: 'field__hint',
+      html:
+        '支持 CSS 样式表链接（内含 @font-face），推荐 jsDelivr / unpkg 等 CDN，例如：<br>' +
+        '· <code>https://cdn.jsdelivr.net/npm/@fontsource/inter/index.css</code><br>' +
+        '· <code>https://cdn.jsdelivr.net/npm/lxgw-wenkai-screen-webfont@1.7.0/style.css</code><br>' +
+        '填好链接后，「字体名称」需与该字体库定义的 font-family 一致。',
+    }),
+  );
+  const syncCustomBox = () => {
+    customFontBox.classList.toggle('is-open', store.settings.fontFamily === 'custom');
+  };
+
   const fontSeg = el('div', { class: 'segment' });
   for (const f of fontOpts) {
     const btn = el('button', { class: `segment__btn${store.settings.fontFamily === f.id ? ' is-active' : ''}`, type: 'button', text: f.label });
     btn.addEventListener('click', () => {
-      setFont(f.id as any);
+      void store.patchSettings({ fontFamily: f.id });
+      setFont(f.id);
       for (const c of fontSeg.children) c.classList.remove('is-active');
       btn.classList.add('is-active');
+      syncCustomBox();
     });
     fontSeg.appendChild(btn);
   }
   fontField.appendChild(fontSeg);
   fontField.appendChild(el('p', { class: 'field__hint', text: '宋体、楷体由 CDN 加载' }));
+  fontField.appendChild(customFontBox);
+  syncCustomBox();
   m.body.appendChild(fontField);
 
   /* 自定义页面背景 */

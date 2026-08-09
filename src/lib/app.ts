@@ -45,6 +45,7 @@ async function boot(): Promise<void> {
   bindFileDrop();
   bindSidebarResizer();
   bindTopbarAutohide();
+  bindBackTop();
 
   /* 监听背景变化 */
   on('background', () => applyBackground(store.background));
@@ -338,6 +339,45 @@ function bindTopbarAutohide(): void {
     },
     { passive: true },
   );
+}
+
+/**
+ * 回到顶部按钮：滚动超过阈值时于左下角浮现，点击平滑回顶。
+ * 复用主滚动容器的 scroll 事件，用 rAF 节流，仅在跨越阈值时切换 class，避免每帧写 DOM。
+ */
+function bindBackTop(): void {
+  const scroller = document.getElementById('scroller');
+  const btn = document.getElementById('backtop');
+  if (!scroller || !btn) return;
+
+  const THRESHOLD = 600;
+  let shown = false;
+  let ticking = false;
+
+  const update = () => {
+    ticking = false;
+    const next = scroller.scrollTop > THRESHOLD;
+    if (next !== shown) {
+      shown = next;
+      btn.classList.toggle('is-shown', shown);
+    }
+  };
+
+  scroller.addEventListener(
+    'scroll',
+    () => {
+      if (!ticking) {
+        ticking = true;
+        requestAnimationFrame(update);
+      }
+    },
+    { passive: true },
+  );
+
+  btn.addEventListener('click', () => {
+    const reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    scroller.scrollTo({ top: 0, behavior: reduce ? 'auto' : 'smooth' });
+  });
 }
 
 /** 应用自定义背景：图 / GIF / 视频到 .bg-layer，统一自适应覆盖 */

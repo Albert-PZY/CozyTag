@@ -21,7 +21,7 @@
     color var(--dur-1) var(--ease),
     border-color var(--dur-1) var(--ease),
     box-shadow var(--dur-1) var(--ease),
-    transform var(--dur-1) var(--ease);
+    transform 0.1s var(--ease-spring);
 }
 
 .btn svg {

@@ -36,7 +36,10 @@ export const DEFAULT_SETTINGS: Settings = {
   openInNewTab: true,
   density: 'cozy',
   accent: 'teal',
+  customAccent: '#0d9488',
   fontFamily: 'default',
+  customFontUrl: '',
+  customFontName: '',
   editMode: false,
 };
 

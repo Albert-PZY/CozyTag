@@ -2,8 +2,9 @@
 import { icons } from '../lib/ui/icons';
 import '../styles/index.scss';
 
-const title = 'CozyTag · 书签管理';
+const title = '舒签 · CozyTag';
 const desc = '本地优先的标签页管理器：分类、搜索、导入导出 Chrome 书签，数据只存在你的浏览器里。';
+const repoUrl = 'https://github.com/Albert-PZY/CozyTag';
 ---
 
 <!doctype html>
@@ -63,7 +64,7 @@ const desc = '本地优先的标签页管理器：分类、搜索、导入导出
 
         <div class="topbar__spacer"></div>
 
-        <div class="seg topbar__wide" role="group" aria-label="视图模式">
+        <div class="seg" role="group" aria-label="视图模式">
           <button class="seg__item" type="button" data-view="grid" title="卡片视图" set:html={icons.grid} />
           <button class="seg__item" type="button" data-view="list" title="列表视图" set:html={icons.rows} />
           <button class="seg__item" type="button" data-view="compact" title="紧凑视图" set:html={icons.list} />
@@ -84,6 +85,15 @@ const desc = '本地优先的标签页管理器：分类、搜索、导入导出
 
         <button class="btn btn--icon" type="button" data-act="theme" title="切换主题" set:html={icons.monitor} />
         <button class="btn btn--icon" type="button" data-act="settings" title="设置" set:html={icons.settings} />
+        <a
+          class="btn btn--icon"
+          href={repoUrl}
+          target="_blank"
+          rel="noopener noreferrer"
+          title="在 GitHub 查看本项目"
+          aria-label="在 GitHub 查看本项目"
+          set:html={icons.github}
+        />
       </header>
 
       <!-- ───────────────────────── 主体 ───────────────────────── -->
@@ -114,6 +124,8 @@ const desc = '本地优先的标签页管理器：分类、搜索、导入导出
             <div class="empty" id="empty" hidden></div>
           </div>
 
+          <button class="backtop" id="backtop" type="button" title="回到顶部" aria-label="回到顶部" set:html={icons.arrowUp} />
+
           <div class="selbar" id="selbar"></div>
         </main>
       </div>
@@ -129,7 +141,7 @@ const desc = '本地优先的标签页管理器：分类、搜索、导入导出
     <div class="boot" id="boot">
       <div class="boot__mark">
         <span class="spinner"></span>
-        <span>CozyTag 正在读取本地数据…</span>
+        <span>舒签正在读取本地数据…</span>
       </div>
     </div>
 

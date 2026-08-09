@@ -93,11 +93,14 @@ export function rafThrottle<F extends (...a: never[]) => void>(fn: F) {
   };
 }
 
-const DATE_FMT = new Intl.DateTimeFormat('zh-CN', { year: 'numeric', month: '2-digit', day: '2-digit' });
-
+/** 统一日期格式为 YYYY-MM-DD（连字符），避免各地区 locale 的斜杠差异 */
 export function formatDate(sec: number): string {
   if (!sec) return '—';
-  return DATE_FMT.format(new Date(sec * 1000));
+  const d = new Date(sec * 1000);
+  const y = d.getFullYear();
+  const m = String(d.getMonth() + 1).padStart(2, '0');
+  const day = String(d.getDate()).padStart(2, '0');
+  return `${y}-${m}-${day}`;
 }
 
 export function relativeDate(sec: number): string {

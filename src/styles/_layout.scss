@@ -190,7 +190,14 @@
   inset: var(--topbar-h) 0 0;
   display: grid;
   grid-template-columns: var(--sb-w, var(--sidebar-w)) 1fr;
-  transition: grid-template-columns var(--dur-3) var(--ease-out);
+  transition:
+    grid-template-columns var(--dur-3) var(--ease-out),
+    top var(--dur-3) var(--ease-out);
+}
+
+/* 顶栏收起时主体同步上移填补留白，与顶栏 transform 用同一曲线保持同步 */
+.app.is-topbar-hidden .body {
+  top: 0;
 }
 
 .app.is-collapsed {
@@ -454,7 +461,16 @@
 }
 
 .nav-children {
+  max-height: 2000px;
   overflow: hidden;
+  transition:
+    max-height var(--dur-2) var(--ease-out),
+    opacity var(--dur-2) var(--ease);
+}
+
+.nav-children.is-collapsed {
+  max-height: 0;
+  opacity: 0;
 }
 
 /* ─────────────── 内容区 ─────────────── */
@@ -466,12 +482,29 @@
   min-height: 0;
 }
 
+/* 面包屑工具栏：与顶栏同款半透明表面 + 毛玻璃，
+   让下方滚动的卡片干净隐入其后，不再在背景图上透出杂乱内容 */
 .crumbbar {
+  position: relative;
+  z-index: 2;
   display: flex;
   align-items: center;
   gap: 12px;
-  padding: 16px 24px 12px;
+  padding: 14px 24px 12px;
   flex: none;
+  background: color-mix(in srgb, var(--bg), transparent calc((1 - var(--page-opacity)) * 100% + 8%));
+  border-bottom: 1px solid var(--border);
+}
+
+.has-bg .crumbbar {
+  backdrop-filter: saturate(1.4) blur(10px);
+  -webkit-backdrop-filter: saturate(1.4) blur(10px);
+}
+
+/* 滚动时临时关闭 crumbbar 毛玻璃，减轻每帧重算，提升滚动帧率 */
+.app.is-scrolling .crumbbar {
+  backdrop-filter: none !important;
+  -webkit-backdrop-filter: none !important;
 }
 
 .crumbs {
@@ -548,6 +581,55 @@
 .canvas {
   position: relative;
   width: 100%;
+}
+
+/* ─────────────── 回到顶部按钮：左下角浮现 ─────────────── */
+.backtop {
+  position: absolute;
+  left: 24px;
+  bottom: 24px;
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  color: var(--text-2);
+  background: color-mix(in srgb, var(--surface), transparent calc((1 - var(--page-opacity)) * 100%));
+  border: 1px solid var(--border);
+  border-radius: var(--r-full);
+  box-shadow: var(--shadow-3);
+  backdrop-filter: saturate(1.6) blur(12px);
+  -webkit-backdrop-filter: saturate(1.6) blur(12px);
+  /* 默认隐藏在下方并缩小，浮现时回到原位；只动 transform/opacity，走合成层不卡顿 */
+  opacity: 0;
+  visibility: hidden;
+  transform: translateY(14px) scale(0.9);
+  transition:
+    opacity var(--dur-2) var(--ease),
+    transform var(--dur-2) var(--ease-spring),
+    visibility var(--dur-2),
+    color var(--dur-1) var(--ease),
+    border-color var(--dur-1) var(--ease);
+  z-index: var(--z-selbar);
+}
+
+.backtop svg {
+  width: 20px;
+  height: 20px;
+}
+
+.backtop:hover {
+  color: var(--accent);
+  border-color: var(--accent);
+}
+
+.backtop:active {
+  transform: scale(0.94);
+}
+
+.backtop.is-shown {
+  opacity: 1;
+  visibility: visible;
+  transform: none;
 }
 
 /* 空态 */
