@@ -6,6 +6,7 @@ import { VirtualGrid, type VirtualMetrics } from '../virtual';
 import { icon } from './icons';
 import { openMenu } from './menu';
 import { editBookmark, pickFolder } from './dialogs';
+import { confirmDialog } from './modal';
 import { toast, notice } from './toast';
 
 const METRICS: Record<ViewMode, VirtualMetrics> = {
@@ -114,10 +115,14 @@ export class ListView {
     host.classList.add(`view-${store.settings.view}`);
   }
 
+  private get isTrash(): boolean {
+    return store.scope.kind === 'trash';
+  }
+
   private items(): Bookmark[] {
     const out: Bookmark[] = [];
     for (const id of store.visible) {
-      const b = store.bookmarks.get(id);
+      const b = store.getBookmark(id);
       if (b) out.push(b);
     }
     return out;
@@ -133,6 +138,15 @@ export class ListView {
   }
 
   private paintEmpty(): void {
+    if (this.isTrash) {
+      const searching = store.query.trim().length > 0;
+      this.emptyBox.replaceChildren(
+        el('div', { class: 'empty__art', html: icon(searching ? 'search' : 'trash') }),
+        el('div', { class: 'empty__title', text: searching ? '回收站里没有匹配项' : '回收站是空的' }),
+        el('p', { class: 'empty__desc', text: searching ? '换个关键词试试。' : '删除的书签会先进入这里，可随时恢复或彻底清除。' }),
+      );
+      return;
+    }
     const hasData = store.bookmarks.size > 0;
     const searching = store.query.trim().length > 0;
     const title = searching ? '没有匹配的书签' : hasData ? '这个分类还是空的' : '开始导入你的书签';
@@ -232,13 +246,26 @@ export class ListView {
     }
 
     const folder = node.querySelector<HTMLElement>('.item__folder')!;
-    const path = b.folderId ? store.folders.get(b.folderId)?.name : null;
+    const path = store.folderNameOf(b.folderId);
     folder.textContent = path ?? '未分类';
     folder.classList.toggle('chip--accent', !path);
 
-    const star = node.querySelector<HTMLElement>('[data-act="star"]')!;
-    star.classList.toggle('is-on', b.favorite);
-    star.innerHTML = icon(b.favorite ? 'starOn' : 'star');
+    const actions = node.querySelector<HTMLElement>('.item__actions')!;
+    const trash = this.isTrash;
+    if (actions.dataset.mode !== (trash ? 'trash' : 'normal')) {
+      actions.dataset.mode = trash ? 'trash' : 'normal';
+      actions.innerHTML = trash
+        ? `<button class="item__act" data-act="restore" type="button" tabindex="-1" title="恢复">${icon('undo')}</button>
+           <button class="item__act item__act--danger" data-act="purge" type="button" tabindex="-1" title="彻底删除">${icon('trash')}</button>`
+        : `<button class="item__act" data-act="star" type="button" tabindex="-1" title="星标">${icon('star')}</button>
+           <button class="item__act" data-act="edit" type="button" tabindex="-1" title="编辑">${icon('pencil')}</button>
+           <button class="item__act item__act--danger" data-act="del" type="button" tabindex="-1" title="删除">${icon('trash')}</button>`;
+    }
+    if (!trash) {
+      const star = actions.querySelector<HTMLElement>('[data-act="star"]')!;
+      star.classList.toggle('is-on', b.favorite);
+      star.innerHTML = icon(b.favorite ? 'starOn' : 'star');
+    }
 
     const cb = node.querySelector<HTMLInputElement>('input[type=checkbox]')!;
     cb.checked = store.selection.has(b.id);
@@ -296,6 +323,11 @@ export class ListView {
     });
 
     node.addEventListener('dragstart', (e) => {
+      // 回收站里的书签不参与归类拖拽
+      if (this.isTrash) {
+        e.preventDefault();
+        return;
+      }
       const id = this.idOf(node);
       const ids = store.selection.has(id) ? [...store.selection] : [id];
       e.dataTransfer?.setData('application/x-cozytag', JSON.stringify(ids));
@@ -318,14 +350,14 @@ export class ListView {
   }
 
   private open(id: string): void {
-    const b = store.bookmarks.get(id);
+    const b = store.getBookmark(id);
     if (!b) return;
     if (store.settings.openInNewTab) window.open(b.url, '_blank', 'noopener,noreferrer');
     else location.href = b.url;
   }
 
   private async runAction(act: string, id: string): Promise<void> {
-    const b = store.bookmarks.get(id);
+    const b = store.getBookmark(id);
     if (!b) return;
     switch (act) {
       case 'star':
@@ -339,14 +371,66 @@ export class ListView {
         notice('已移入回收站', { kind: 'ok' });
         toast('已删除 1 条书签', { action: { label: '撤销', onClick: () => void store.undo() } });
         break;
+      case 'restore':
+        await store.restoreBookmarks([id]);
+        notice('已恢复', { kind: 'ok' });
+        toast('已恢复 1 条书签');
+        break;
+      case 'purge': {
+        const ok = await confirmDialog({
+          title: '彻底删除',
+          message: '该书签将被永久删除，无法恢复。',
+          confirmText: '彻底删除',
+          danger: true,
+        });
+        if (ok) {
+          await store.purgeBookmarks([id]);
+          notice('已彻底删除', { kind: 'warn' });
+        }
+        break;
+      }
     }
   }
 
   private itemMenu(id: string, x: number, y: number): void {
-    const b = store.bookmarks.get(id);
+    const b = store.getBookmark(id);
     if (!b) return;
     const ids = store.selection.size && store.selection.has(id) ? [...store.selection] : [id];
     const many = ids.length > 1;
+    if (this.isTrash) {
+      openMenu(x, y, [
+        { label: many ? `打开 ${ids.length} 个标签页` : '打开', icon: 'external', onClick: () => ids.slice(0, 20).forEach((i) => this.open(i)) },
+        { label: '复制链接', icon: 'copy', onClick: () => void navigator.clipboard.writeText(ids.map((i) => store.getBookmark(i)?.url ?? '').join('\n')).then(() => toast('链接已复制')) },
+        'sep',
+        {
+          label: many ? `恢复 ${ids.length} 条` : '恢复',
+          icon: 'undo',
+          onClick: async () => {
+            const n = await store.restoreBookmarks(ids);
+            notice(`已恢复 ${n} 条书签`, { kind: 'ok' });
+            toast(`已恢复 ${n} 条书签`);
+          },
+        },
+        {
+          label: many ? `彻底删除 ${ids.length} 条` : '彻底删除',
+          icon: 'trash',
+          danger: true,
+          onClick: async () => {
+            const ok = await confirmDialog({
+              title: many ? `彻底删除 ${ids.length} 条书签` : '彻底删除',
+              message: '选中的书签将被永久删除，无法恢复。',
+              confirmText: '彻底删除',
+              danger: true,
+            });
+            if (ok) {
+              const n = await store.purgeBookmarks(ids);
+              notice(`已彻底删除 ${n} 条书签`, { kind: 'warn' });
+            }
+          },
+        },
+      ]);
+      return;
+    }
     openMenu(x, y, [
       { label: many ? `打开 ${ids.length} 个标签页` : '打开', icon: 'external', onClick: () => ids.slice(0, 20).forEach((i) => this.open(i)) },
       { label: '复制链接', icon: 'copy', onClick: () => void navigator.clipboard.writeText(ids.map((i) => store.bookmarks.get(i)?.url ?? '').join('\n')).then(() => toast('链接已复制')) },

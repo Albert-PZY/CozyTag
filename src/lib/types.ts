@@ -75,7 +75,7 @@ export type FontFamily = 'default' | 'hei' | 'song' | 'kai' | 'yuan' | 'custom';
 export type SmartScope = 'all' | 'recent' | 'favorite' | 'unsorted' | 'duplicates';
 
 export interface Scope {
-  kind: 'smart' | 'folder' | 'tag';
+  kind: 'smart' | 'folder' | 'tag' | 'trash';
   value: string;
 }
 

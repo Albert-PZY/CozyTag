@@ -170,6 +170,10 @@ function bindShortcuts(list: ListView, topbar: Topbar): void {
     if ((e.key === 'Delete' || e.key === 'Backspace') && store.selection.size) {
       e.preventDefault();
       const ids = [...store.selection];
+      if (store.scope.kind === 'trash') {
+        void store.purgeBookmarks(ids).then((n) => notice(`已彻底删除 ${n} 条书签`, { kind: 'warn' }));
+        return;
+      }
       void store.deleteBookmarks(ids).then(() => {
         notice(`已将 ${ids.length} 条书签移入回收站`, { kind: 'ok' });
         toast(`已删除 ${ids.length} 条书签`, { action: { label: '撤销', onClick: () => void store.undo() } });
