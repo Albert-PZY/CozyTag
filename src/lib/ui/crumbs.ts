@@ -33,12 +33,14 @@ export class Crumbs {
       frag.appendChild(el('h1', { class: 'crumbs__title', text: last ? last.name : '分类' }));
     } else if (scope.kind === 'tag') {
       frag.appendChild(el('h1', { class: 'crumbs__title', text: `# ${scope.value}` }));
+    } else if (scope.kind === 'trash') {
+      frag.appendChild(el('h1', { class: 'crumbs__title', text: '回收站' }));
     } else {
       frag.appendChild(el('h1', { class: 'crumbs__title', text: SMART_LABEL[scope.value] ?? '全部书签' }));
     }
 
     const n = store.visible.length;
-    const total = store.bookmarks.size;
+    const total = scope.kind === 'trash' ? store.trashView.size : store.bookmarks.size;
     const text = store.query.trim() ? `${n} / ${total}` : String(n);
     frag.appendChild(el('span', { class: 'crumbs__count', text }));
 

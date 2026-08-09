@@ -7,7 +7,6 @@ import { openMenu } from './menu';
 import { confirmDialog } from './modal';
 import { promptFolder } from './dialogs';
 import { toast, notice } from './toast';
-import { openTrashDialog } from './trash';
 
 const SMART: Array<{ id: string; label: string; icon: IconName }> = [
   { id: 'all', label: '全部书签', icon: 'bookmark' },
@@ -140,20 +139,9 @@ export class Sidebar {
     }
 
     /* ---- 回收站 ---- */
+    const trashCount = store.trash.reduce((n, t) => n + t.bookmarks.length, 0);
     const g4 = el('div', { class: 'navgroup' });
-    const trashBtn = el('button', { class: 'nav-item nav-item--trash', type: 'button', title: '回收站' });
-    trashBtn.style.paddingLeft = '8px';
-    trashBtn.appendChild(el('span', { class: 'nav-item__caret is-leaf', html: icon('chevronRight') }));
-    trashBtn.appendChild(el('span', { class: 'nav-item__icon', html: icon('trash') }));
-    trashBtn.appendChild(el('span', { class: 'nav-item__label', text: '回收站' }));
-    trashBtn.appendChild(el('span', { class: 'nav-item__count', text: store.trash.length ? String(store.trash.length) : '' }));
-    trashBtn.addEventListener('click', () => {
-      openTrashDialog();
-      if (window.matchMedia('(max-width: 860px)').matches) {
-        document.querySelector('.app')?.classList.remove('is-drawer-open');
-      }
-    });
-    g4.appendChild(trashBtn);
+    g4.appendChild(this.navItem({ kind: 'trash', value: '' }, '回收站', 'trash', trashCount, 0));
     frag.appendChild(g4);
 
     this.root.replaceChildren(frag);

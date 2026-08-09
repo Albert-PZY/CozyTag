@@ -58,7 +58,9 @@ async function main() {
     }
     const size = Buffer.byteLength(r.code);
     console.log(`[bundle] 内联脚本 ${path.relative(dist, r.file)}  ${kb(size)}`);
-    html = html.replace(r.token, `<script type="module">${guard(r.code)}</script>`);
+    // 用替换函数而非替换字符串，避免代码里的 $&、$1、$$ 等被 String.replace 当成特殊模式解释
+    const replacement = `<script type="module">${guard(r.code)}</script>`;
+    html = html.replace(r.token, () => replacement);
   }
 
   // 2) 内联遗留的 <link rel="stylesheet">（正常情况下 Astro 已内联，这里兜底）
@@ -71,7 +73,8 @@ async function main() {
     try {
       const css = await readFile(file, 'utf8');
       console.log(`[bundle] 内联样式 ${path.relative(dist, file)}  ${kb(Buffer.byteLength(css))}`);
-      html = html.replace(tag, `<style>${css}</style>`);
+      const style = `<style>${css}</style>`;
+      html = html.replace(tag, () => style);
     } catch {
       console.warn(`[bundle] 跳过（读不到）：${href}`);
     }

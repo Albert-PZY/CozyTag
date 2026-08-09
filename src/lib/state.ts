@@ -70,6 +70,8 @@ class Store {
   undoStack: string[] = [];
   /** 回收站：软删除的书签/分类，用户可恢复或彻底删除 */
   trash: TrashItem[] = [];
+  /** 回收站作用域下的书签查找表（拍平自 trash），供主视图渲染 */
+  trashView = new Map<string, Bookmark>();
 
   /* --------------------------- 初始化 --------------------------- */
 
@@ -212,6 +214,34 @@ class Store {
   recompute(): void {
     const { scope, query } = this;
     let pool: Bookmark[];
+
+    if (scope.kind === 'trash') {
+      this.trashView.clear();
+      const bag: Bookmark[] = [];
+      // 回收站按删除时间倒序拍平，最新删除的在前
+      for (const t of this.trash) {
+        for (const b of t.bookmarks) {
+          const indexed = indexOf({ ...b });
+          this.trashView.set(b.id, indexed);
+          bag.push(indexed);
+        }
+      }
+      const tks = tokenize(query);
+      if (tks.length) {
+        const scored: Array<[Bookmark, number]> = [];
+        for (const b of bag) {
+          const s = score(b, tks);
+          if (s > 0) scored.push([b, s]);
+        }
+        scored.sort((a, b) => b[1] - a[1]);
+        this.visible = scored.map((x) => x[0].id);
+      } else {
+        this.visible = bag.map((b) => b.id);
+      }
+      return;
+    }
+
+    this.trashView.clear();
     const all = [...this.bookmarks.values()];
 
     if (scope.kind === 'folder') {
@@ -491,6 +521,79 @@ class Store {
   }
 
   /* --------------------------- 回收站 / 撤销 --------------------------- */
+
+  /** 统一取书签：回收站作用域优先取拍平表，其余取正常表 */
+  getBookmark(id: string): Bookmark | undefined {
+    if (this.scope.kind === 'trash') return this.trashView.get(id) ?? this.bookmarks.get(id);
+    return this.bookmarks.get(id);
+  }
+
+  /** 取分类名：正常表没有则回落到回收站里被删的分类，保证原样展示 */
+  folderNameOf(folderId: string | null): string | null {
+    if (!folderId) return null;
+    const live = this.folders.get(folderId);
+    if (live) return live.name;
+    for (const t of this.trash) {
+      const f = t.folders.find((x) => x.id === folderId);
+      if (f) return f.name;
+    }
+    return null;
+  }
+
+  /** 从回收站里恢复指定的若干书签（及其所需的父级分类） */
+  async restoreBookmarks(ids: readonly string[]): Promise<number> {
+    const idset = new Set(ids);
+    const restoredBookmarks: Bookmark[] = [];
+    const restoredFolders: Folder[] = [];
+    const emptied: string[] = [];
+    for (const t of this.trash) {
+      const hit = t.bookmarks.filter((b) => idset.has(b.id));
+      if (!hit.length) continue;
+      // 补回这些书签所依赖、且当前缺失的分类
+      for (const b of hit) {
+        if (b.folderId && !this.folders.has(b.folderId)) {
+          for (const f of t.folders) {
+            if (f.id === b.folderId && !this.folders.has(f.id)) {
+              this.folders.set(f.id, f);
+              restoredFolders.push(f);
+            }
+          }
+        }
+        this.bookmarks.set(b.id, indexOf({ ...b }));
+        restoredBookmarks.push(b);
+      }
+      t.bookmarks = t.bookmarks.filter((b) => !idset.has(b.id));
+      if (!t.bookmarks.length) emptied.push(t.id);
+    }
+    if (!restoredBookmarks.length) return 0;
+    this.trash = this.trash.filter((t) => !emptied.includes(t.id));
+    this.undoStack = this.undoStack.filter((x) => !emptied.includes(x));
+    await db.bulkWrite({ folders: restoredFolders, bookmarks: restoredBookmarks });
+    await this.persistTrash();
+    this.recompute();
+    emit('data', 'view', 'selection');
+    return restoredBookmarks.length;
+  }
+
+  /** 从回收站里彻底删除指定书签（不可恢复） */
+  async purgeBookmarks(ids: readonly string[]): Promise<number> {
+    const idset = new Set(ids);
+    let removed = 0;
+    const emptied: string[] = [];
+    for (const t of this.trash) {
+      const before = t.bookmarks.length;
+      t.bookmarks = t.bookmarks.filter((b) => !idset.has(b.id));
+      removed += before - t.bookmarks.length;
+      if (!t.bookmarks.length) emptied.push(t.id);
+    }
+    if (!removed) return 0;
+    this.trash = this.trash.filter((t) => !emptied.includes(t.id));
+    this.undoStack = this.undoStack.filter((x) => !emptied.includes(x));
+    await this.persistTrash();
+    this.recompute();
+    emit('data', 'view', 'selection');
+    return removed;
+  }
 
   private persistTrash(): Promise<void> {
     return db.setMeta('trash', this.trash.map((t) => ({ ...t, bookmarks: t.bookmarks.map(stripCache) })));
