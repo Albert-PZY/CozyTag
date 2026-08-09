@@ -26,13 +26,16 @@ export class SelBar {
     this.actions.replaceChildren(...(this.mode === 'trash' ? this.trashButtons() : this.buttons()));
   }
 
+  /** 图标+文字按钮工厂 */
+  private btn(name: IconName, label: string, run: () => void, danger = false): HTMLElement {
+    const b = el('button', { class: `btn btn--sm${danger ? ' btn--danger' : ''}`, type: 'button', html: icon(name) });
+    b.appendChild(el('span', { text: label }));
+    b.addEventListener('click', run);
+    return b;
+  }
+
   private trashButtons(): HTMLElement[] {
-    const make = (name: IconName, label: string, run: () => void, danger = false) => {
-      const b = el('button', { class: `btn btn--sm${danger ? ' btn--danger' : ''}`, type: 'button', html: icon(name) });
-      b.appendChild(el('span', { text: label }));
-      b.addEventListener('click', run);
-      return b;
-    };
+    const make = this.btn.bind(this);
     return [
       make('undo', '恢复', async () => {
         const ids = [...store.selection];
@@ -64,12 +67,7 @@ export class SelBar {
   }
 
   private buttons(): HTMLElement[] {
-    const make = (name: IconName, label: string, run: () => void, danger = false) => {
-      const b = el('button', { class: `btn btn--sm${danger ? ' btn--danger' : ''}`, type: 'button', html: icon(name) });
-      b.appendChild(el('span', { text: label }));
-      b.addEventListener('click', run);
-      return b;
-    };
+    const make = this.btn.bind(this);
     return [
       make('move', '移动到', async () => {
         const ids = [...store.selection];

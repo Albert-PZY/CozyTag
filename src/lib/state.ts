@@ -596,7 +596,7 @@ class Store {
   }
 
   private persistTrash(): Promise<void> {
-    return db.setMeta('trash', this.trash.map((t) => ({ ...t, bookmarks: t.bookmarks.map(stripCache) })));
+    return db.setMeta('trash', this.trash.map((t) => ({ ...t, bookmarks: t.bookmarks.map(db.stripRuntime) })));
   }
 
   /** 软删除入站；保留最近 200 条，超出则丢弃最旧 */
@@ -666,14 +666,6 @@ class Store {
 export function indexOf(b: Bookmark): Bookmark {
   b._s = `${b.title}\n${b.url}\n${b.tags.join(' ')}`.toLowerCase();
   return b;
-}
-
-/** 去掉内存态检索缓存字段，用于持久化回收站 */
-function stripCache(b: Bookmark): Bookmark {
-  if (b._s === undefined) return b;
-  const { _s, ...rest } = b;
-  void _s;
-  return rest as Bookmark;
 }
 
 export function tokenize(q: string): string[] {

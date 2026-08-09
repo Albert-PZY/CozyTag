@@ -425,38 +425,25 @@ export async function openSettings(): Promise<void> {
   const bgHint = el('div', { class: 'bg-preview__hint' });
   bgPreview.append(bgMedia, bgHint);
 
-  /* 背景图不透明度：仅控制背景层 */
-  const bgOpacityLabel = el('div', { class: 'field__hint', text: `背景不透明度 ${store.background.opacity}%` });
-  const bgOpacityRange = el('input', { class: 'range', type: 'range', min: '0', max: '100', value: String(store.background.opacity) });
-  bgOpacityRange.addEventListener('input', () => {
-    const v = Number(bgOpacityRange.value);
-    bgOpacityLabel.textContent = `背景不透明度 ${v}%`;
-    void store.setBackground({ opacity: v });
-  });
-  const bgOpacityWrap = el('div', { style: 'flex:1;min-width:160px;display:flex;flex-direction:column;gap:6px' });
-  bgOpacityWrap.append(bgOpacityLabel, bgOpacityRange);
+  /* 百分比滑块工厂：label + range，返回 wrap 与同步函数 */
+  const percentSlider = (name: string, value: number, onInput: (v: number) => void) => {
+    const label = el('div', { class: 'field__hint', text: `${name} ${value}%` });
+    const range = el('input', { class: 'range', type: 'range', min: '0', max: '100', value: String(value) });
+    range.addEventListener('input', () => {
+      const v = Number(range.value);
+      label.textContent = `${name} ${v}%`;
+      onInput(v);
+    });
+    const wrap = el('div', { style: 'flex:1;min-width:160px;display:flex;flex-direction:column;gap:6px' });
+    wrap.append(label, range);
+    const sync = (v: number) => { range.value = String(v); label.textContent = `${name} ${v}%`; };
+    return { wrap, sync };
+  };
 
-  /* 页面内容层不透明度：让顶栏/侧栏/卡片半透明，背景透出 */
-  const pageOpacityLabel = el('div', { class: 'field__hint', text: `页面不透明度 ${store.background.pageOpacity}%` });
-  const pageOpacityRange = el('input', { class: 'range', type: 'range', min: '0', max: '100', value: String(store.background.pageOpacity) });
-  pageOpacityRange.addEventListener('input', () => {
-    const v = Number(pageOpacityRange.value);
-    pageOpacityLabel.textContent = `页面不透明度 ${v}%`;
-    void store.setBackground({ pageOpacity: v });
-  });
-  const pageOpacityWrap = el('div', { style: 'flex:1;min-width:160px;display:flex;flex-direction:column;gap:6px' });
-  pageOpacityWrap.append(pageOpacityLabel, pageOpacityRange);
-
-  /* 视频音量：仅当背景为视频时显示 */
-  const volumeLabel = el('div', { class: 'field__hint', text: `视频音量 ${store.background.volume}%` });
-  const volumeRange = el('input', { class: 'range', type: 'range', min: '0', max: '100', value: String(store.background.volume) });
-  volumeRange.addEventListener('input', () => {
-    const v = Number(volumeRange.value);
-    volumeLabel.textContent = `视频音量 ${v}%`;
-    void store.setBackground({ volume: v });
-  });
-  const volumeWrap = el('div', { style: 'flex:1;min-width:160px;display:flex;flex-direction:column;gap:6px' });
-  volumeWrap.append(volumeLabel, volumeRange);
+  // 背景层不透明度、页面内容层不透明度、视频音量（音量仅视频时显示）
+  const bgOpacity = percentSlider('背景不透明度', store.background.opacity, (v) => void store.setBackground({ opacity: v }));
+  const pageOpacity = percentSlider('页面不透明度', store.background.pageOpacity, (v) => void store.setBackground({ pageOpacity: v }));
+  const volume = percentSlider('视频音量', store.background.volume, (v) => void store.setBackground({ volume: v }));
 
   const enToggle = toggle('启用背景', '', store.background.enabled, (v) => { void store.setBackground({ enabled: v }); });
 
@@ -514,7 +501,7 @@ export async function openSettings(): Promise<void> {
   bgPreview.addEventListener('pointercancel', () => { dragging = false; });
 
   const bgControls = el('div', { style: 'display:flex;gap:12px;align-items:flex-start;flex-wrap:wrap;margin-top:10px' });
-  bgControls.append(bgOpacityWrap, pageOpacityWrap, volumeWrap);
+  bgControls.append(bgOpacity.wrap, pageOpacity.wrap, volume.wrap);
   const bgActions = el('div', { style: 'display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-top:8px' });
   bgActions.append(enToggle, uploadBtn, clearBtn);
   bgField.append(bgPreview, bgControls, bgActions, fileInput);
@@ -528,13 +515,10 @@ export async function openSettings(): Promise<void> {
     bgMedia.style.backgroundPosition = `${bg.posX}% ${bg.posY}%`;
     bgHint.textContent = bg.enabled ? (bg.src ? '拖动调整展示区域' : '请先上传图片') : '未启用';
     enToggle.querySelector('.switch')?.classList.toggle('is-on', bg.enabled);
-    bgOpacityRange.value = String(bg.opacity);
-    bgOpacityLabel.textContent = `背景不透明度 ${bg.opacity}%`;
-    pageOpacityRange.value = String(bg.pageOpacity);
-    pageOpacityLabel.textContent = `页面不透明度 ${bg.pageOpacity}%`;
-    volumeRange.value = String(bg.volume);
-    volumeLabel.textContent = `视频音量 ${bg.volume}%`;
-    volumeWrap.style.display = bg.mime.startsWith('video/') ? '' : 'none';
+    bgOpacity.sync(bg.opacity);
+    pageOpacity.sync(bg.pageOpacity);
+    volume.sync(bg.volume);
+    volume.wrap.style.display = bg.mime.startsWith('video/') ? '' : 'none';
   };
   paintBg();
 

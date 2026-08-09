@@ -26,11 +26,11 @@
     display: none;
   }
 
-  /* 顶栏：允许换行，搜索框独占第二行 */
+  /* 顶栏：允许换行，搜索框独占第二行；真实高度由 JS 写入 --topbar-h，主区据此避让 */
   .topbar {
     flex-wrap: wrap;
     height: auto;
-    min-height: var(--topbar-h);
+    min-height: 54px;
     padding: 8px 10px;
     row-gap: 8px;
   }

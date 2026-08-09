@@ -1,7 +1,7 @@
 /** 应用入口：装配各视图、绑定全局事件与快捷键 */
 import { on, store } from './state';
 import type { BackgroundConfig } from './types';
-import { $ } from './util';
+import { $, el, onScrollRAF, prefersReducedMotion } from './util';
 import { Crumbs } from './ui/crumbs';
 import { editBookmark } from './ui/dialogs';
 import { openExportDialog } from './ui/exporter';
@@ -44,6 +44,7 @@ async function boot(): Promise<void> {
   bindShortcuts(list, topbar);
   bindFileDrop();
   bindSidebarResizer();
+  bindTopbarHeight();
   bindTopbarAutohide();
   bindBackTop();
   bindScrollProgress();
@@ -64,10 +65,9 @@ function bindFooter(): void {
   const foot = document.getElementById('sidebar-foot');
   if (!foot) return;
   const paint = () => {
-    foot.replaceChildren();
-    foot.append(
-      Object.assign(document.createElement('span'), { textContent: `${store.bookmarks.size} 书签` }),
-      Object.assign(document.createElement('span'), { textContent: `${store.folders.size} 分类` }),
+    foot.replaceChildren(
+      el('span', { text: `${store.bookmarks.size} 书签` }),
+      el('span', { text: `${store.folders.size} 分类` }),
     );
   };
   on('data', paint);
@@ -293,6 +293,20 @@ function bindSidebarResizer(): void {
 }
 
 /**
+ * 实时测量顶栏真实高度写入 --topbar-h。
+ * 移动端顶栏换行后高度可变，主区/侧栏抽屉据此定位，避免搜索行遮挡内容。
+ */
+function bindTopbarHeight(): void {
+  const bar = document.querySelector('.topbar');
+  if (!bar) return;
+  const sync = () => {
+    document.documentElement.style.setProperty('--topbar-h', `${bar.getBoundingClientRect().height}px`);
+  };
+  new ResizeObserver(sync).observe(bar);
+  sync();
+}
+
+/**
  * 顶栏下滑自动隐藏、上滑恢复。
  * 监听主滚动容器，用 rAF 节流；累计滚动超阈值才切换，避免抖动误触。
  */
@@ -304,11 +318,9 @@ function bindTopbarAutohide(): void {
   let lastY = 0;
   let acc = 0;
   let hidden = false;
-  let ticking = false;
   const THRESHOLD = 48;
 
   const update = () => {
-    ticking = false;
     const y = scroller.scrollTop;
     const dy = y - lastY;
     lastY = y;
@@ -335,16 +347,7 @@ function bindTopbarAutohide(): void {
     }
   };
 
-  scroller.addEventListener(
-    'scroll',
-    () => {
-      if (!ticking) {
-        ticking = true;
-        requestAnimationFrame(update);
-      }
-    },
-    { passive: true },
-  );
+  onScrollRAF(scroller, update);
 }
 
 /**
@@ -357,25 +360,13 @@ function bindScrollProgress(): void {
   const bar = document.querySelector('.scrollprog__bar') as HTMLElement | null;
   if (!scroller || !bar) return;
 
-  let ticking = false;
-
   const update = () => {
-    ticking = false;
     const sh = scroller.scrollHeight - scroller.clientHeight;
     const pct = sh > 0 ? (scroller.scrollTop / sh) * 100 : 0;
     bar.style.width = `${Math.min(100, Math.max(0, pct))}%`;
   };
 
-  scroller.addEventListener(
-    'scroll',
-    () => {
-      if (!ticking) {
-        ticking = true;
-        requestAnimationFrame(update);
-      }
-    },
-    { passive: true },
-  );
+  onScrollRAF(scroller, update);
 }
 
 /** 回到顶部按钮：滚动超阈值后左下角浮现，点击平滑返顶 */
@@ -386,10 +377,8 @@ function bindBackTop(): void {
 
   const THRESHOLD = 600;
   let shown = false;
-  let ticking = false;
 
   const update = () => {
-    ticking = false;
     const next = scroller.scrollTop > THRESHOLD;
     if (next !== shown) {
       shown = next;
@@ -397,20 +386,10 @@ function bindBackTop(): void {
     }
   };
 
-  scroller.addEventListener(
-    'scroll',
-    () => {
-      if (!ticking) {
-        ticking = true;
-        requestAnimationFrame(update);
-      }
-    },
-    { passive: true },
-  );
+  onScrollRAF(scroller, update);
 
   btn.addEventListener('click', () => {
-    const reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-    scroller.scrollTo({ top: 0, behavior: reduce ? 'auto' : 'smooth' });
+    scroller.scrollTo({ top: 0, behavior: prefersReducedMotion() ? 'auto' : 'smooth' });
   });
 }
 

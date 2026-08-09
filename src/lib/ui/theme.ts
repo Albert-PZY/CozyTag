@@ -1,6 +1,7 @@
 /** 主题：亮 / 暗 / 跟随系统 + 8 色调色板，切换走轻量 data-theming 颜色过渡 */
 import { store } from '../state';
 import type { AccentColor, FontFamily, ThemeMode } from '../types';
+import { prefersReducedMotion, safeLocalSet } from '../util';
 
 const mql = window.matchMedia('(prefers-color-scheme: dark)');
 
@@ -17,12 +18,8 @@ export function applyTheme(mode: ThemeMode): void {
   document.documentElement.dataset.theme = resolved;
   applyAccent(store.settings.accent);
   document.querySelector('meta[name="theme-color"]')?.setAttribute('content', resolved === 'dark' ? '#0f1012' : '#fafaf9');
-  try {
-    localStorage.setItem(LS_KEY, mode);
-    localStorage.setItem('cozytag.accent', store.settings.accent);
-  } catch {
-    /* 隐私模式下 localStorage 可能不可用，忽略即可 */
-  }
+  safeLocalSet(LS_KEY, mode);
+  safeLocalSet('cozytag.accent', store.settings.accent);
 }
 
 /** 十六进制颜色 → HSL 三元组字符串「H S% L%」，供 --bg-tint 光晕使用 */
@@ -107,11 +104,7 @@ export function applyFont(font: FontFamily): void {
   ensureFontCss(font);
   if (font === 'custom') ensureCustomFont();
   document.documentElement.dataset.font = font;
-  try {
-    localStorage.setItem('cozytag.font', font);
-  } catch {
-    /* 隐私模式忽略 */
-  }
+  safeLocalSet('cozytag.font', font);
 }
 
 /** 切换字体风格 */
@@ -128,8 +121,7 @@ export function setFont(font: FontFamily): void {
  */
 let themingTimer = 0;
 function withColorTransition(run: () => void): void {
-  const reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-  if (reduceMotion) {
+  if (prefersReducedMotion()) {
     run();
     return;
   }

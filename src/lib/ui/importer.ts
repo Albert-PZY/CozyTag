@@ -2,7 +2,7 @@
 import { flattenSelection, parseNetscape } from '../netscape';
 import { normalizeUrl, store } from '../state';
 import type { Bookmark, Folder, ParsedNode, ParseResult } from '../types';
-import { el, formatBytes } from '../util';
+import { el, formatBytes, hostOf } from '../util';
 import { pickFolder } from './dialogs';
 import { icon } from './icons';
 import { openModal, type ModalHandle } from './modal';
@@ -213,16 +213,8 @@ function toTreeNodes(nodes: readonly ParsedNode[]): TreeNode[] {
     label: n.title,
     kind: n.type === 'folder' ? 'folder' : 'link',
     children: n.children ? toTreeNodes(n.children) : undefined,
-    meta: n.type === 'link' ? hostLabel(n.url ?? '') : undefined,
+    meta: n.type === 'link' ? hostOf(n.url ?? '') : undefined,
   }));
-}
-
-function hostLabel(url: string): string {
-  try {
-    return new URL(url).hostname.replace(/^www\./, '');
-  } catch {
-    return '';
-  }
 }
 
 /** 把勾选态回写到解析树 */

@@ -1,7 +1,7 @@
 /** 侧栏：智能视图 + 分类树 + 标签云；同时是拖拽归类的落点 */
 import { store, on } from '../state';
 import type { Folder, Scope } from '../types';
-import { el } from '../util';
+import { el, isMobile, safeLocalSet } from '../util';
 import { icon, type IconName } from './icons';
 import { openMenu } from './menu';
 import { confirmDialog } from './modal';
@@ -36,11 +36,7 @@ export class Sidebar {
   }
 
   private persistOpen(): void {
-    try {
-      localStorage.setItem(OPEN_KEY, JSON.stringify([...this.openIds]));
-    } catch {
-      /* 隐私模式下忽略 */
-    }
+    safeLocalSet(OPEN_KEY, JSON.stringify([...this.openIds]));
   }
 
   private isActive(scope: Scope): boolean {
@@ -211,7 +207,7 @@ export class Sidebar {
 
     btn.addEventListener('click', () => {
       store.setScope(scope);
-      if (window.matchMedia('(max-width: 860px)').matches) {
+      if (isMobile()) {
         document.querySelector('.app')?.classList.remove('is-drawer-open');
       }
     });
